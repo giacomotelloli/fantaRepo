@@ -15,7 +15,7 @@ class TimeSuccPlayer:
         self.listaSucc[pos]=number
 
 Listone=[]
-with open('saving_names.csv') as csv_file:
+with open('C:\\Users\\tellg\\Documents\\Progetti\\fantaRepo-main\\voti_time_series\\saving_names.csv') as csv_file:
     csv_reader = csv.reader(csv_file, delimiter=',')
     line_count = 0
     for row in csv_reader:
@@ -29,7 +29,7 @@ with open('saving_names.csv') as csv_file:
 print(f'File nomi contiene {line_count} linee.')
 
 #carico i voti in ogni giocatore
-with open('saving_marks.csv') as csv_file:
+with open('C:\\Users\\tellg\\Documents\\Progetti\\fantaRepo-main\\voti_time_series\\saving_marks.csv') as csv_file:
     csv_reader = csv.reader(csv_file, delimiter=',')
     line_count = 0
     for row in csv_reader:
@@ -62,7 +62,7 @@ for i in tqdm(range(len(Listone))):
 
 #poi salvare giocatore,ruolo,squadra,expectedValue,variance
 #giocatore ottimo se ha alto valore atteso e bassa varianza
-with open('/home/giacomo/Documenti/Acr/Fanta_ACR/voti_time_serie/final_result2.csv', 'w', newline='') as file:
+with open('C:\\Users\\tellg\\Documents\\Progetti\\fantaRepo-main\\voti_time_series\\final_result2.csv', 'w', newline='') as file:
     writer = csv.writer(file)
     writer.writerow(["Nome","Ruolo", "Squadra", "Valore_Atteso","Varianza"])
 

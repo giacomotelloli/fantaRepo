@@ -11,25 +11,25 @@ def log_in(driver):
 
     title = driver.title
 
-    driver.implicitly_wait(0.5)
-    exitAdButton = driver.find_element(by=By.CLASS_NAME, value="qc-cmp2-close-icon")
+    driver.implicitly_wait(30.0)
+    """exitAdButton = driver.find_element(by=By.CLASS_NAME, value="qc-cmp2-close-icon")
     exitAdButton.click()
     
     exitAdButton2 = driver.find_element(by=By.ID , value="pe_close_btn_optin_6")
-    exitAdButton2.click()
+    exitAdButton2.click()"""
     username_box = driver.find_element(by=By.NAME, value="username")
     password_box = driver.find_element(by=By.NAME, value="password")
     submit_button = driver.find_element(by=By.CSS_SELECTOR, value="button")
 
-    username_box.send_keys("username")
-    password_box.send_keys("password")
+    username_box.send_keys("")
+    password_box.send_keys("")
     submit_button.click()
 
     #Aspetta che appaia la pagina home
-    driver.implicitly_wait(2.0)
+    driver.implicitly_wait(10.0)
 
 def download_season_data(driver,season):
-    giornate = 38     
+    giornate = 3 
     driver.get("https://www.fantacalcio.it/voti-fantacalcio-serie-a")
 
     # Create an object of the Select class
@@ -45,7 +45,7 @@ def download_season_data(driver,season):
 
         pulsante_scarica = driver.find_element(by=By.ID, value="download-control")
         pulsante_scarica.click()
-        driver.implicitly_wait(5.0)
+        driver.implicitly_wait(15.0)
 # This program will download files of the marks of every day of the specified season
 # that belongs to the Serie A championship, from the website fantacalcio.it
 

@@ -57,7 +57,7 @@ Defense=[]
 GoalKeep=[]
 #loading the Listone
 Listone=[]
-with open('final_result.csv') as csv_file:
+with open('C:\\Users\\tellg\\Documents\\Progetti\\fantaRepo-main\\voti_time_series\\final_result.csv') as csv_file:
     csv_reader = csv.reader(csv_file, delimiter=',')
     line_count = 0
     for row in csv_reader:
@@ -65,7 +65,7 @@ with open('final_result.csv') as csv_file:
             #print(f'Nomi delle colonne: {", ".join(row)}')
             line_count += 1
         else:
-            Listone.append(Player(row[0],row[2],row[1],int(row[3]),int(row[4])))
+            Listone.append(Player(row[0],row[2],row[1],float(row[3]),float(row[4])))
             #print(f'\t{row[0]} , {row[1]} , {row[2]} , {row[3]}.')
             line_count += 1
 print(f'File Risultati finali contiene {line_count} linee.')
@@ -93,7 +93,7 @@ RolesNames=["A","C","D","P"]
 #sorting the list by variance crescent order
 for i in range(len(Roles)):
     Ordered.append(TotalSort(Roles[i]))
-    with open('/home/giacomo/Documenti/Acr/Fanta_ACR/voti_time_serie/'+RolesNames[i]+'_ordered.csv', 'w', newline='') as file:
+    with open('C:\\Users\\tellg\\Documents\\Progetti\\fantaRepo-main\\voti_time_series\\'+RolesNames[i]+'_ordered.csv', 'w', newline='') as file:
         writer = csv.writer(file)
         writer.writerow(["Nome", "Squadra", "Ruolo","Media","Varianza"])
         for j in range(len(Ordered[i])):

@@ -1,0 +1,6 @@
+selenium
+tqdm
+pandas
+numpy
+requests
+openpyxl

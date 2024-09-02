@@ -1,0 +1,587 @@
+Nome,Squadra,Ruolo
+Sommer,Inter,P
+Di Gregorio,Juventus,P
+Meret,Napoli,P
+Maignan,Milan,P
+Svilar,Roma,P
+Skorupski,Bologna,P
+Milinkovic-Savic V.,Torino,P
+Carnesecchi,Atalanta,P
+Provedel,Lazio,P
+Terracciano,Fiorentina,P
+Gollini,Genoa,P
+De Gea,Fiorentina,P
+Falcone,Lecce,P
+Scuffet,Cagliari,P
+Audero,Como,P
+Turati,Monza,P
+Montipo',Verona,P
+Okoye,Udinese,P
+Joronen,Venezia,P
+Vasquez D.,Empoli,P
+Suzuki,Parma,P
+Musso,Atalanta,P
+Reina,Como,P
+Pizzignacco,Monza,P
+Radunovic,Cagliari,P
+Sportiello,Milan,P
+Leali,Genoa,P
+Donnarumma An.,Torino,P
+Perin,Juventus,P
+Sommariva,Genoa,P
+Perilli,Verona,P
+Padelli,Udinese,P
+Perisan,Empoli,P
+Di Gennaro,Inter,P
+Pinsoglio,Juventus,P
+Plizzari,Venezia,P
+Cragno,Monza,P
+Silvestri,Udinese,P
+Rossi F.,Atalanta,P
+Fruchtl,Lecce,P
+Ravaglia F.,Bologna,P
+Vigorito,Como,P
+Contini,Napoli,P
+Rui Patricio,Atalanta,P
+Brancolini,Empoli,P
+Caprile,Napoli,P
+Berardi A.,Verona,P
+Ciocci,Cagliari,P
+Martinez Jo.,Inter,P
+Boer,Roma,P
+Paleari,Torino,P
+Rinaldi,Parma,P
+Ryan,Roma,P
+Bertinato,Venezia,P
+Bagnolini,Bologna,P
+Sorrentino A.,Monza,P
+Martinelli T.,Fiorentina,P
+Popa,Torino,P
+Stankovic F.,Venezia,P
+Christensen O.,Fiorentina,P
+Furlanetto,Lazio,P
+Mandas,Lazio,P
+Nava,Milan,P
+Samooja,Lecce,P
+Sherri,Cagliari,P
+Chiorra,Empoli,P
+Chichizola,Parma,P
+Corvi,Parma,P
+Grandi,Venezia,P
+Torriani,Milan,P
+Marin Re.,Roma,P
+Sava,Udinese,P
+Dimarco,Inter,D
+Hernandez T.,Milan,D
+Di Lorenzo,Napoli,D
+Bastoni,Inter,D
+Buongiorno,Napoli,D
+Bremer,Juventus,D
+Dumfries,Inter,D
+Gosens,Fiorentina,D
+Pavard,Inter,D
+Spinazzola,Napoli,D
+Danilo,Juventus,D
+Tomori,Milan,D
+Bellanova,Atalanta,D
+Ruggeri,Atalanta,D
+Mancini,Roma,D
+Rrahmani,Napoli,D
+Emerson Royal,Milan,D
+Pavlovic,Milan,D
+Cambiaso,Juventus,D
+Acerbi,Inter,D
+Zappacosta,Atalanta,D
+Darmian,Inter,D
+Angelino,Roma,D
+Hermoso,Roma,D
+Martinez Quarta,Fiorentina,D
+Kossounou,Atalanta,D
+Coco,Torino,D
+Luperto,Cagliari,D
+Romagnoli,Lazio,D
+Sergi Roberto,Como,D
+N'Dicka,Roma,D
+Vasquez,Genoa,D
+Baschirotto,Lecce,D
+Bijol,Udinese,D
+Carlos Augusto,Inter,D
+Dodo',Fiorentina,D
+Biraghi,Fiorentina,D
+Varane,Como,D
+Kolasinac,Atalanta,D
+Mina,Cagliari,D
+Miranda J.,Bologna,D
+Ismajli,Empoli,D
+Parisi,Fiorentina,D
+Casale,Bologna,D
+Pongracic,Fiorentina,D
+Perez N.,Udinese,D
+Holm,Bologna,D
+Gatti,Juventus,D
+Gigot,Lazio,D
+Hien,Atalanta,D
+Beukema,Bologna,D
+Dossena,Como,D
+Tchatchoua,Verona,D
+Masina,Torino,D
+De Vrij,Inter,D
+Pezzella Giu.,Empoli,D
+Djimsiti,Atalanta,D
+Sabelli,Genoa,D
+Bani,Genoa,D
+Smalling,Roma,D
+Ranieri L.,Fiorentina,D
+Kyriakopoulos,Monza,D
+Maripan,Torino,D
+Mari',Monza,D
+Erlic,Bologna,D
+Vojvoda,Torino,D
+Godfrey,Atalanta,D
+Moreno Alb.,Como,D
+Scalvini,Atalanta,D
+Tavares N.,Lazio,D
+Olivera,Napoli,D
+Valeri,Parma,D
+Cabal,Juventus,D
+Lucumi',Bologna,D
+Ehizibue,Udinese,D
+Posch,Bologna,D
+Dorgu,Lecce,D
+Marin R.,Napoli,D
+Sosa B.,Torino,D
+Izzo,Monza,D
+Calabria,Milan,D
+Pereira P.,Monza,D
+Hateboer,Atalanta,D
+Palomino,Cagliari,D
+Marusic,Lazio,D
+Lazzari,Lazio,D
+Zortea,Cagliari,D
+Candela,Venezia,D
+Zappa,Cagliari,D
+Zanoli,Genoa,D
+Guilbert,Lecce,D
+Viti,Empoli,D
+Gendrey,Lecce,D
+Schuurs,Torino,D
+Pedersen,Torino,D
+Giannetti L.,Udinese,D
+Frese,Verona,D
+Circati,Parma,D
+Van Der Brempt,Como,D
+Rugani,Juventus,D
+Zampano,Venezia,D
+Martin,Genoa,D
+Lazaro,Torino,D
+Augello,Cagliari,D
+Dawidowicz,Verona,D
+Gallo,Lecce,D
+Carboni A.,Monza,D
+Caldirola,Monza,D
+Bradaric,Verona,D
+Daniliuc,Verona,D
+Kamara H.,Udinese,D
+De Winter,Genoa,D
+Coppola D.,Verona,D
+Birindelli,Monza,D
+Kayode,Fiorentina,D
+Vogliacco,Genoa,D
+Delprato,Parma,D
+Idzes,Venezia,D
+Sverko,Venezia,D
+Abdulhamid,Roma,D
+Juan Jesus,Napoli,D
+Patric,Lazio,D
+Toloi,Atalanta,D
+Cuadrado,Atalanta,D
+Lykogiannis,Bologna,D
+Kabasele,Udinese,D
+Walukiewicz,Torino,D
+Celik,Roma,D
+Bakker,Atalanta,D
+Osorio,Parma,D
+Di Pardo,Cagliari,D
+Stojanovic,Empoli,D
+Mazzocchi,Napoli,D
+Svoboda,Venezia,D
+Gila,Lazio,D
+Bisseck,Inter,D
+Azzi,Cagliari,D
+Ferreira J.,Udinese,D
+Natan,Napoli,D
+Kristensen T.,Udinese,D
+Gaspar K.,Lecce,D
+Coulibaly W.,Parma,D
+Savona,Juventus,D
+Moreno M.,Fiorentina,D
+Kempf,Como,D
+Hysaj,Lazio,D
+D'Ambrosio,Monza,D
+Ceccherini,Verona,D
+Magnani,Verona,D
+Gabbia,Milan,D
+Kalulu,Juventus,D
+Balogh,Parma,D
+Altare,Venezia,D
+Ebuehi,Empoli,D
+Cacace,Empoli,D
+Ebosele,Udinese,D
+Toure' I.s.,Udinese,D
+Thiaw,Milan,D
+Zemura,Udinese,D
+Wieteska,Cagliari,D
+Iovine,Como,D
+Norton-Cuffy,Genoa,D
+Palacios T.,Inter,D
+Jean,Lecce,D
+Schingtienne,Venezia,D
+Barba,Como,D
+Mario Rui,Napoli,D
+Goldaniga,Como,D
+De Silvestri,Bologna,D
+Faraoni,Verona,D
+Bonifazi,Lecce,D
+Pellegrini Lu.,Lazio,D
+Bettella,Monza,D
+Sala M.,Como,D
+Kumbulla,Roma,D
+Valenti,Parma,D
+Sambia,Empoli,D
+Carboni F.,Venezia,D
+Hatzidiakos,Cagliari,D
+Comuzzo,Fiorentina,D
+Goglichidze,Empoli,D
+Dahl,Roma,D
+Esteves G.,Udinese,D
+Sagrado,Venezia,D
+Pelmard,Lecce,D
+Dembele' A.,Torino,D
+Leoni,Parma,D
+De Sciglio,Empoli,D
+Di Chiara,Parma,D
+Cassandro,Como,D
+Djalo',Juventus,D
+Haps,Venezia,D
+Obert,Cagliari,D
+Terracciano F.,Milan,D
+Ebosse,Udinese,D
+Abankwah,Udinese,D
+Matturro,Genoa,D
+Okou,Verona,D
+Corazza,Bologna,D
+Sazonov,Empoli,D
+Ilic M.,Bologna,D
+Dellavalle,Torino,D
+Ghilardi,Verona,D
+Veroli,Cagliari,D
+Kovacik,Como,D
+Sangare' B.,Roma,D
+Lucchesi,Venezia,D
+Marcandalli,Genoa,D
+Rouhi,Juventus,D
+Marianucci,Empoli,D
+Palestra,Atalanta,D
+Pulisic,Milan,C
+Calhanoglu,Inter,C
+Koopmeiners,Juventus,C
+Zaccagni,Lazio,C
+Politano,Napoli,C
+Barella,Inter,C
+Colpani,Fiorentina,C
+Pellegrini Lo.,Roma,C
+Orsolini,Bologna,C
+Man,Parma,C
+Neres,Napoli,C
+Douglas Luiz,Juventus,C
+Frattesi,Inter,C
+Loftus-Cheek,Milan,C
+Ferguson,Bologna,C
+McTominay,Napoli,C
+Samardzic,Atalanta,C
+Mkhitaryan,Inter,C
+Ederson D.s.,Atalanta,C
+Pasalic,Atalanta,C
+Vlasic,Torino,C
+Fabbian,Bologna,C
+Bernabe',Parma,C
+Harroui,Verona,C
+Suslov,Verona,C
+Zaniolo,Atalanta,C
+Strefezza,Como,C
+Da Cunha,Como,C
+Reijnders,Milan,C
+Lazovic,Verona,C
+Pessina,Monza,C
+Zambo Anguissa,Napoli,C
+Malinovskyi,Genoa,C
+Frendrup,Genoa,C
+Conceicao,Juventus,C
+Zielinski,Inter,C
+Cristante,Roma,C
+Freuler,Bologna,C
+Fagioli,Juventus,C
+Chukwueze,Milan,C
+Maldini,Monza,C
+Messias,Genoa,C
+Thuram K.,Juventus,C
+Ndoye,Bologna,C
+Aebischer,Bologna,C
+Lovric,Udinese,C
+Le Fee,Roma,C
+Locatelli,Juventus,C
+Guendouzi,Lazio,C
+Lobotka,Napoli,C
+Zurkowski,Empoli,C
+Castrovilli,Lazio,C
+Gyasi,Empoli,C
+Ilic,Torino,C
+Ricci S.,Torino,C
+Baldanzi,Roma,C
+Oristanio,Venezia,C
+Tete Morente,Lecce,C
+Verdi,Como,C
+Duncan,Venezia,C
+Sottil,Fiorentina,C
+Gaetano,Cagliari,C
+Amrabat,Fiorentina,C
+Kone' M.,Roma,C
+Tchaouna,Lazio,C
+Richardson,Fiorentina,C
+De Roon,Atalanta,C
+Badelj,Genoa,C
+Vecino,Lazio,C
+El Shaarawy,Roma,C
+Mandragora,Fiorentina,C
+Mazzitelli,Como,C
+Bennacer,Milan,C
+Duda,Verona,C
+Rovella,Lazio,C
+Fofana Y.,Milan,C
+Brescianini,Atalanta,C
+McKennie,Juventus,C
+Gilmour,Napoli,C
+Sohm,Parma,C
+Oudin,Lecce,C
+Payero,Udinese,C
+Marchwinski,Lecce,C
+Ekkelenkamp,Udinese,C
+Paz N.,Como,C
+Paredes,Roma,C
+Sensi,Monza,C
+Ikone',Fiorentina,C
+Weah,Juventus,C
+Tameze,Torino,C
+Marin,Cagliari,C
+Tessmann,Venezia,C
+Busio,Venezia,C
+Adli,Fiorentina,C
+Fazzini,Empoli,C
+Iling Junior,Bologna,C
+Folorunsho,Napoli,C
+Ramadani,Lecce,C
+Karlsson,Bologna,C
+Dele-Bashiru,Lazio,C
+Karlstrom,Udinese,C
+Keita M.,Parma,C
+Viola,Cagliari,C
+Gagliardini,Monza,C
+Kastanos,Verona,C
+Barak,Fiorentina,C
+Valoti,Monza,C
+Thorsby,Genoa,C
+Hernani,Parma,C
+Henderson L.,Empoli,C
+Musah,Milan,C
+Bove,Fiorentina,C
+Coulibaly L.,Lecce,C
+Asllani,Inter,C
+Bondo,Monza,C
+Perrone,Como,C
+Forson O.,Monza,C
+Felici,Cagliari,C
+Fadera,Como,C
+Deiola,Cagliari,C
+Linetty,Torino,C
+Saelemaekers,Roma,C
+Estevez,Parma,C
+Zalewski,Roma,C
+Urbanski,Bologna,C
+Maleh,Empoli,C
+Ciurria,Monza,C
+Ellertsson,Venezia,C
+Rafia,Lecce,C
+Prati,Cagliari,C
+Serdar,Verona,C
+Pierret,Lecce,C
+Andersen M.k.,Venezia,C
+Grassi,Empoli,C
+Cataldi,Fiorentina,C
+Baselli,Como,C
+Haas,Empoli,C
+Nicolussi Caviglia,Venezia,C
+Kostic,Juventus,C
+Adopo,Cagliari,C
+Bjarkason,Venezia,C
+Miretti,Genoa,C
+Vignato S.,Monza,C
+Alidou,Verona,C
+Moro N.,Bologna,C
+Gineitis,Torino,C
+Zarraga,Udinese,C
+El Azzouzi,Bologna,C
+Makoumbou,Cagliari,C
+Cajuste,Napoli,C
+Braunoder,Como,C
+Engelhardt,Como,C
+Rui Modesto,Udinese,C
+Yeboah J.,Venezia,C
+Machin,Monza,C
+Jankto,Cagliari,C
+Cyprien,Parma,C
+Bianco,Monza,C
+Pisilli,Roma,C
+Belahyane,Verona,C
+Dani Silva,Verona,C
+Mitrovic S.,Verona,C
+Doumbia I.,Venezia,C
+Anjorin,Empoli,C
+Jajalo,Venezia,C
+Akpa Akpro,Lazio,C
+Pobega,Bologna,C
+Camara D.,Parma,C
+Crnigoj,Venezia,C
+Kone B.,Como,C
+Bohinen,Genoa,C
+Listkowski,Lecce,C
+Zerbin,Napoli,C
+Degli Innocenti,Empoli,C
+BERISHA M.,Lecce,C
+Sulemana I.,Atalanta,C
+Abildgaard,Como,C
+Belardinelli,Empoli,C
+Lella,Venezia,C
+Kaba,Lecce,C
+Zeroli,Milan,C
+Buchanan T.,Inter,C
+Bellemo,Como,C
+Adzic,Juventus,C
+Liberali,Milan,C
+Cassa,Atalanta,C
+Byar,Bologna,C
+Manzoni,Atalanta,C
+Vos,Milan,C
+Kouda,Parma,C
+Hasa,Lecce,C
+Atta,Udinese,C
+Martinez L.,Inter,A
+Vlahovic,Juventus,A
+Lukaku,Napoli,A
+Thuram,Inter,A
+Osimhen,Napoli,A
+Dybala,Roma,A
+Dovbyk,Roma,A
+Kvaratskhelia,Napoli,A
+Scamacca,Atalanta,A
+Lookman,Atalanta,A
+Morata,Milan,A
+Zapata D.,Torino,A
+Leao,Milan,A
+Gudmundsson A.,Fiorentina,A
+Gonzalez N.,Juventus,A
+Castellanos,Lazio,A
+Retegui,Atalanta,A
+Kean,Fiorentina,A
+De Ketelaere,Atalanta,A
+Dallinga,Bologna,A
+Chiesa,Juventus,A
+Soule',Roma,A
+Pinamonti,Genoa,A
+Krstovic,Lecce,A
+Belotti,Como,A
+Dia,Lazio,A
+Yildiz,Juventus,A
+Sanchez,Udinese,A
+Pohjanpalo,Venezia,A
+Noslin,Lazio,A
+Taremi,Inter,A
+Adams C.,Torino,A
+Piccoli,Cagliari,A
+Lucca,Udinese,A
+Abraham,Milan,A
+Colombo,Empoli,A
+Tengstedt,Verona,A
+Luvumbo,Cagliari,A
+Djuric,Monza,A
+Vitinha O.,Genoa,A
+Okafor,Milan,A
+Isaksen,Lazio,A
+Milik,Juventus,A
+Simeone,Napoli,A
+Thauvin,Udinese,A
+Cambiaghi,Bologna,A
+Toure' E.,Atalanta,A
+Sanabria,Torino,A
+Odgaard,Bologna,A
+Raspadori,Napoli,A
+Almqvist,Parma,A
+Beltran L.,Fiorentina,A
+Mosquera,Verona,A
+Bonny,Parma,A
+Caprari,Monza,A
+Cutrone,Como,A
+Jovic,Milan,A
+Ekuban,Genoa,A
+Mota,Monza,A
+Banda,Lecce,A
+Ngonge,Napoli,A
+Brenner,Udinese,A
+Benedyczak,Parma,A
+Lapadula,Cagliari,A
+Arnautovic,Inter,A
+Mihaila,Parma,A
+Cheddira,Napoli,A
+Castro S.,Bologna,A
+Nzola,Fiorentina,A
+Cancellieri,Parma,A
+Davis K.,Udinese,A
+Caputo,Empoli,A
+Esposito Se.,Empoli,A
+Shomurodov,Roma,A
+Gytkjaer,Venezia,A
+Rocha Livramento,Verona,A
+Mbangula,Juventus,A
+Dominguez B.,Bologna,A
+Rebic,Lecce,A
+Petagna,Monza,A
+Pierini,Venezia,A
+Kouame',Fiorentina,A
+Sarr A.,Verona,A
+Pierotti,Lecce,A
+Tavsan,Verona,A
+Bravo,Udinese,A
+Pavoletti,Cagliari,A
+Pellegri,Empoli,A
+Success,Udinese,A
+Solbakken,Empoli,A
+Shpendi S.,Empoli,A
+Cerri,Como,A
+Correa,Inter,A
+Pedro,Lazio,A
+Raimondo,Venezia,A
+Pizarro,Udinese,A
+Gabrielloni,Como,A
+Partipilo,Parma,A
+Charpentier,Parma,A
+Karamoh,Torino,A
+Ekong,Empoli,A
+Burnete,Lecce,A
+Cruz,Verona,A
+Camarda,Milan,A
+Ankeye,Genoa,A
+Mutandwa,Cagliari,A
+Joao Costa,Roma,A
+Jasim,Como,A
+Gioacchini,Como,A
+Ekhator,Genoa,A
+Kowalski,Parma,A

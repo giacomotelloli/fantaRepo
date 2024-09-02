@@ -1,0 +1,193 @@
+Nome,Squadra,Ruolo,Media,Varianza
+Barella,Inter,C,6.4,4.4
+Koopmeiners,Juventus,C,6.3,12.6
+Calhanoglu,Inter,C,6.2,9.8
+Orsolini,Bologna,C,6.1,11.4
+Frattesi,Inter,C,6.1,6.8
+Samardzic,Atalanta,C,6.1,5.3
+Pessina,Monza,C,6.1,4.6
+Lobotka,Napoli,C,6.1,0.6
+Zaccagni,Lazio,C,6.0,10.4
+Cristante,Roma,C,5.9,3.0
+Ederson D.s.,Atalanta,C,5.9,3.9
+Zambo Anguissa,Napoli,C,5.8,4.4
+Colpani,Fiorentina,C,5.8,8.0
+Mkhitaryan,Inter,C,5.8,6.3
+Pasalic,Atalanta,C,5.7,7.2
+Politano,Napoli,C,5.6,8.7
+Lovric,Udinese,C,5.6,6.1
+Vlasic,Torino,C,5.6,7.5
+Ferguson,Bologna,C,5.5,9.8
+Zielinski,Inter,C,5.4,7.9
+Locatelli,Juventus,C,5.4,3.9
+Lazovic,Verona,C,5.4,8.3
+Aebischer,Bologna,C,5.3,3.6
+Pellegrini Lo.,Roma,C,5.3,9.4
+Gyasi,Empoli,C,5.3,4.6
+El Shaarawy,Roma,C,5.3,9.0
+Kostic,Juventus,C,5.3,6.7
+De Roon,Atalanta,C,5.2,5.4
+Vecino,Lazio,C,5.2,7.4
+Oudin,Lecce,C,5.1,8.2
+Marin,Cagliari,C,5.1,6.1
+Mandragora,Fiorentina,C,5.1,7.0
+Ikone',Fiorentina,C,5.0,8.0
+Coulibaly L.,Lecce,C,5.0,5.8
+Tameze,Torino,C,5.0,4.1
+Saelemaekers,Roma,C,4.9,8.6
+Ricci S.,Torino,C,4.8,6.8
+Ilic,Torino,C,4.8,9.1
+Ciurria,Monza,C,4.7,9.5
+Strefezza,Como,C,4.7,10.3
+Linetty,Torino,C,4.6,5.9
+Paredes,Roma,C,4.5,7.8
+Duncan,Venezia,C,4.5,8.4
+Baldanzi,Roma,C,4.5,9.7
+Maleh,Empoli,C,4.4,6.0
+Kastanos,Verona,C,4.4,8.8
+Cataldi,Fiorentina,C,4.4,7.2
+Zalewski,Roma,C,4.4,7.6
+Fazzini,Empoli,C,4.1,7.8
+Rovella,Lazio,C,4.1,8.6
+Barak,Fiorentina,C,4.1,9.3
+Bove,Fiorentina,C,4.1,8.2
+Moro N.,Bologna,C,4.1,9.2
+Bennacer,Milan,C,4.0,10.9
+Gagliardini,Monza,C,4.0,7.6
+Miretti,Genoa,C,3.9,8.4
+Grassi,Empoli,C,3.9,7.8
+Messias,Genoa,C,3.8,11.4
+Pulisic,Milan,C,3.7,16.4
+Duda,Verona,C,3.7,8.9
+Malinovskyi,Genoa,C,3.7,11.1
+Harroui,Verona,C,3.6,11.1
+Asllani,Inter,C,3.6,9.4
+Sottil,Fiorentina,C,3.3,10.7
+Maldini,Monza,C,3.3,12.4
+Frendrup,Genoa,C,3.2,10.9
+Brescianini,Atalanta,C,3.2,12.3
+Akpa Akpro,Lazio,C,3.2,9.1
+Reijnders,Milan,C,3.1,10.9
+Fagioli,Juventus,C,3.0,11.0
+Bohinen,Genoa,C,3.0,8.6
+Tchaouna,Lazio,C,2.9,11.1
+Sulemana I.,Atalanta,C,2.9,9.4
+Folorunsho,Napoli,C,2.8,11.3
+Suslov,Verona,C,2.8,11.0
+Badelj,Genoa,C,2.8,9.7
+Guendouzi,Lazio,C,2.8,10.1
+Loftus-Cheek,Milan,C,2.7,11.8
+Ramadani,Lecce,C,2.7,8.7
+Freuler,Bologna,C,2.7,9.4
+Ndoye,Bologna,C,2.6,9.4
+Fabbian,Bologna,C,2.6,11.9
+Machin,Monza,C,2.6,8.7
+Musah,Milan,C,2.5,8.7
+Sensi,Monza,C,2.5,10.0
+Mazzitelli,Como,C,2.5,11.3
+Bondo,Monza,C,2.4,8.4
+Gaetano,Cagliari,C,2.4,11.2
+Adli,Fiorentina,C,2.4,9.3
+Weah,Juventus,C,2.4,8.9
+Payero,Udinese,C,2.4,9.1
+Viola,Cagliari,C,2.3,10.9
+Pobega,Bologna,C,2.3,9.2
+Makoumbou,Cagliari,C,2.3,8.0
+Amrabat,Fiorentina,C,2.3,8.4
+Oristanio,Venezia,C,2.2,9.5
+Verdi,Como,C,2.2,10.8
+Rafia,Lecce,C,2.2,8.3
+Prati,Cagliari,C,2.2,8.6
+Zerbin,Napoli,C,2.2,8.1
+Deiola,Cagliari,C,2.2,7.9
+Henderson L.,Empoli,C,2.1,7.8
+Haas,Empoli,C,2.1,8.3
+Chukwueze,Milan,C,2.1,8.8
+Thorsby,Genoa,C,2.1,9.3
+Serdar,Verona,C,2.0,7.9
+Zurkowski,Empoli,C,2.0,10.5
+Iling Junior,Bologna,C,1.9,8.3
+Cajuste,Napoli,C,1.9,7.4
+Castrovilli,Lazio,C,1.8,9.5
+Nicolussi Caviglia,Venezia,C,1.7,7.4
+Urbanski,Bologna,C,1.7,7.2
+Kaba,Lecce,C,1.7,6.9
+El Azzouzi,Bologna,C,1.5,7.7
+Vignato S.,Monza,C,1.4,6.8
+Jankto,Cagliari,C,1.4,7.0
+Zarraga,Udinese,C,1.3,7.0
+Valoti,Monza,C,1.2,5.5
+Ellertsson,Venezia,C,1.1,5.2
+Gineitis,Torino,C,1.1,5.5
+Dani Silva,Verona,C,1.1,5.3
+Abildgaard,Como,C,1.0,4.7
+Zaniolo,Atalanta,C,1.0,5.2
+Adopo,Cagliari,C,0.9,4.7
+Mitrovic S.,Verona,C,0.7,3.9
+Crnigoj,Venezia,C,0.6,3.1
+Bianco,Monza,C,0.6,3.3
+Belahyane,Verona,C,0.4,2.1
+Listkowski,Lecce,C,0.4,2.5
+Man,Parma,C,0.3,2.9
+Da Cunha,Como,C,0.2,1.2
+Sohm,Parma,C,0.2,1.5
+Pisilli,Roma,C,0.2,1.3
+Le Fee,Roma,C,0.2,0.9
+Tete Morente,Lecce,C,0.2,1.2
+Ekkelenkamp,Udinese,C,0.2,1.3
+Jajalo,Venezia,C,0.2,1.3
+Paz N.,Como,C,0.2,1.0
+Neres,Napoli,C,0.2,1.5
+Bernabe',Parma,C,0.2,1.5
+Dele-Bashiru,Lazio,C,0.2,1.5
+Karlstrom,Udinese,C,0.2,1.4
+Douglas Luiz,Juventus,C,0.2,1.3
+Pierret,Lecce,C,0.2,1.3
+Andersen M.k.,Venezia,C,0.2,1.5
+Perrone,Como,C,0.2,0.9
+Zeroli,Milan,C,0.2,1.3
+Cassa,Atalanta,C,0.2,0.9
+Thuram K.,Juventus,C,0.1,0.5
+Felici,Cagliari,C,0.1,0.4
+Fadera,Como,C,0.1,0.4
+Alidou,Verona,C,0.1,0.4
+Doumbia I.,Venezia,C,0.1,0.8
+Karlsson,Bologna,C,0.1,0.7
+Marchwinski,Lecce,C,0.1,0.4
+Fofana Y.,Milan,C,0.1,0.7
+Camara D.,Parma,C,0.1,0.4
+Estevez,Parma,C,0.1,0.8
+Kone' M.,Roma,C,0.1,0.4
+Baselli,Como,C,0.1,0.4
+Braunoder,Como,C,0.1,0.7
+Degli Innocenti,Empoli,C,0.1,0.4
+Engelhardt,Como,C,0.1,0.3
+McKennie,Juventus,C,0.1,0.4
+Lella,Venezia,C,0.1,0.4
+Conceicao,Juventus,C,0.1,0.4
+Cyprien,Parma,C,0.1,0.8
+Richardson,Fiorentina,C,0.1,0.4
+Manzoni,Atalanta,C,0.1,0.4
+Kone B.,Como,C,0.0,0.0
+Bjarkason,Venezia,C,0.0,0.0
+Keita M.,Parma,C,0.0,0.0
+McTominay,Napoli,C,0.0,0.0
+Hernani,Parma,C,0.0,0.0
+BERISHA M.,Lecce,C,0.0,0.0
+Rui Modesto,Udinese,C,0.0,0.0
+Anjorin,Empoli,C,0.0,0.0
+Belardinelli,Empoli,C,0.0,0.0
+Yeboah J.,Venezia,C,0.0,0.0
+Gilmour,Napoli,C,0.0,0.0
+Forson O.,Monza,C,0.0,0.0
+Buchanan T.,Inter,C,0.0,0.0
+Bellemo,Como,C,0.0,0.0
+Adzic,Juventus,C,0.0,0.0
+Liberali,Milan,C,0.0,0.0
+Tessmann,Venezia,C,0.0,0.0
+Byar,Bologna,C,0.0,0.0
+Busio,Venezia,C,0.0,0.0
+Vos,Milan,C,0.0,0.0
+Kouda,Parma,C,0.0,0.0
+Hasa,Lecce,C,0.0,0.0
+Atta,Udinese,C,0.0,0.0

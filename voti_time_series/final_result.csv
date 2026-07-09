@@ -1,587 +1,587 @@
 Nome,Ruolo,Squadra,Valore_Atteso,Varianza
-Sommer,P,Inter,2.7,8.6
-Di Gregorio,P,Juventus,4.8,4.2
-Meret,P,Napoli,4.5,4.8
-Maignan,P,Milan,3.4,6.9
-Svilar,P,Roma,1.4,6.0
-Skorupski,P,Bologna,4.7,4.6
-Milinkovic-Savic V.,P,Torino,5.0,2.6
-Carnesecchi,P,Atalanta,3.5,6.8
-Provedel,P,Lazio,4.7,3.7
-Terracciano,P,Fiorentina,4.1,5.2
-Gollini,P,Genoa,1.1,4.4
-De Gea,P,Fiorentina,0.0,0.0
-Falcone,P,Lecce,5.0,2.1
-Scuffet,P,Cagliari,1.9,5.5
-Audero,P,Como,1.8,6.7
-Turati,P,Monza,1.8,6.0
-Montipo',P,Verona,4.7,2.5
-Okoye,P,Udinese,1.5,5.6
-Joronen,P,Venezia,0.2,1.1
-Vasquez D.,P,Empoli,0.2,1.1
-Suzuki,P,Parma,0.2,0.9
-Musso,P,Atalanta,2.3,7.0
-Reina,P,Como,0.2,0.7
-Pizzignacco,P,Monza,0.1,0.8
-Radunovic,P,Cagliari,0.4,1.6
-Sportiello,P,Milan,1.3,4.8
-Leali,P,Genoa,0.2,1.1
+Sommer,P,Inter,3.2,7.9
+Di Gregorio,P,Juventus,4.7,4.2
+Meret,P,Napoli,4.7,5.0
+Maignan,P,Milan,4.0,5.9
+Svilar,P,Roma,2.7,8.1
+Skorupski,P,Bologna,4.3,5.5
+Milinkovic-Savic V.,P,Torino,5.0,3.3
+Carnesecchi,P,Atalanta,4.0,6.1
+Provedel,P,Lazio,4.3,4.6
+Terracciano,P,Fiorentina,2.8,7.3
+Gollini,P,Genoa,0.9,3.8
+De Gea,P,Fiorentina,1.7,7.4
+Falcone,P,Lecce,4.9,2.4
+Scuffet,P,Cagliari,1.7,5.0
+Audero,P,Como,1.6,5.8
+Turati,P,Monza,2.4,6.6
+Montipo',P,Verona,4.5,3.5
+Okoye,P,Udinese,1.8,5.8
+Joronen,P,Venezia,0.2,1.2
+Vasquez D.,P,Empoli,1.3,5.0
+Suzuki,P,Parma,1.6,5.7
+Musso,P,Atalanta,1.5,5.9
+Reina,P,Como,0.5,2.0
+Pizzignacco,P,Monza,0.3,1.5
+Radunovic,P,Cagliari,0.2,1.1
+Sportiello,P,Milan,1.0,3.9
+Leali,P,Genoa,1.5,6.2
 Donnarumma An.,P,Torino,0.0,0.0
-Perin,P,Juventus,1.1,5.5
-Sommariva,P,Genoa,0.1,0.4
-Perilli,P,Verona,0.2,0.9
-Padelli,P,Udinese,0.0,0.0
-Perisan,P,Empoli,0.5,2.2
-Di Gennaro,P,Inter,0.1,0.5
-Pinsoglio,P,Juventus,0.1,0.5
+Perin,P,Juventus,1.0,4.9
+Sommariva,P,Genoa,0.1,0.6
+Perilli,P,Verona,0.2,1.0
+Padelli,P,Udinese,0.1,0.4
+Perisan,P,Empoli,0.3,1.5
+Di Gennaro,P,Inter,0.1,0.4
+Pinsoglio,P,Juventus,0.1,0.4
 Plizzari,P,Venezia,0.0,0.0
-Cragno,P,Monza,0.2,0.6
-Silvestri,P,Udinese,3.3,6.2
-Rossi F.,P,Atalanta,0.2,1.0
+Cragno,P,Monza,0.1,0.4
+Silvestri,P,Udinese,2.4,6.5
+Rossi F.,P,Atalanta,0.1,0.7
 Fruchtl,P,Lecce,0.0,0.0
-Ravaglia F.,P,Bologna,0.5,3.1
+Ravaglia F.,P,Bologna,0.8,4.2
 Vigorito,P,Como,0.0,0.0
-Contini,P,Napoli,0.1,0.4
-Rui Patricio,P,Atalanta,3.6,6.5
+Contini,P,Napoli,0.1,0.3
+Rui Patricio,P,Atalanta,2.6,7.4
 Brancolini,P,Empoli,0.0,0.0
-Caprile,P,Napoli,1.5,6.3
+Caprile,P,Napoli,2.1,7.2
 Berardi A.,P,Verona,0.0,0.0
-Ciocci,P,Cagliari,0.0,0.0
-Martinez Jo.,P,Inter,2.3,6.9
+Ciocci,P,Cagliari,0.1,0.3
+Martinez Jo.,P,Inter,1.8,6.5
 Boer,P,Roma,0.0,0.0
-Paleari,P,Torino,0.0,0.0
+Paleari,P,Torino,0.0,0.1
 Rinaldi,P,Parma,0.0,0.0
 Ryan,P,Roma,0.0,0.0
 Bertinato,P,Venezia,0.0,0.0
-Bagnolini,P,Bologna,0.1,0.4
-Sorrentino A.,P,Monza,0.3,1.2
-Martinelli T.,P,Fiorentina,0.1,0.3
+Bagnolini,P,Bologna,0.1,0.3
+Sorrentino A.,P,Monza,0.2,0.9
+Martinelli T.,P,Fiorentina,0.0,0.2
 Popa,P,Torino,0.0,0.0
-Stankovic F.,P,Venezia,0.0,0.0
-Christensen O.,P,Fiorentina,0.2,0.6
+Stankovic F.,P,Venezia,0.7,3.6
+Christensen O.,P,Fiorentina,0.1,0.4
 Furlanetto,P,Lazio,0.0,0.0
-Mandas,P,Lazio,0.6,3.2
-Nava,P,Milan,0.1,0.3
+Mandas,P,Lazio,0.9,4.2
+Nava,P,Milan,0.0,0.2
 Samooja,P,Lecce,0.0,0.0
-Sherri,P,Cagliari,0.0,0.0
+Sherri,P,Cagliari,0.3,1.1
 Chiorra,P,Empoli,0.0,0.0
 Chichizola,P,Parma,0.0,0.0
 Corvi,P,Parma,0.0,0.0
 Grandi,P,Venezia,0.0,0.0
 Torriani,P,Milan,0.0,0.0
 Marin Re.,P,Roma,0.0,0.0
-Sava,P,Udinese,0.0,0.0
-Dimarco,D,Inter,5.8,8.5
-Hernandez T.,D,Milan,5.4,7.6
-Di Lorenzo,D,Napoli,6.2,3.1
-Bastoni,D,Inter,4.8,7.8
-Buongiorno,D,Napoli,5.2,6.8
-Bremer,D,Juventus,5.5,6.0
-Dumfries,D,Inter,5.3,6.7
-Gosens,D,Fiorentina,2.6,10.5
-Pavard,D,Inter,2.0,8.6
-Spinazzola,D,Napoli,4.2,9.3
-Danilo,D,Juventus,5.3,6.1
-Tomori,D,Milan,4.8,7.6
-Bellanova,D,Atalanta,4.5,8.4
-Ruggeri,D,Atalanta,4.0,8.5
-Mancini,D,Roma,5.8,3.4
-Rrahmani,D,Napoli,4.9,7.7
-Emerson Royal,D,Milan,0.1,0.6
-Pavlovic,D,Milan,0.2,1.6
-Cambiaso,D,Juventus,5.4,5.1
-Acerbi,D,Inter,4.9,7.0
-Zappacosta,D,Atalanta,4.4,9.8
-Darmian,D,Inter,5.3,5.9
-Angelino,D,Roma,1.4,6.5
-Hermoso,D,Roma,0.0,0.0
-Martinez Quarta,D,Fiorentina,4.6,8.5
-Kossounou,D,Atalanta,0.0,0.0
-Coco,D,Torino,0.3,2.1
-Luperto,D,Cagliari,5.9,2.1
-Romagnoli,D,Lazio,5.1,5.7
-Sergi Roberto,D,Como,0.2,0.9
-N'Dicka,D,Roma,2.1,8.2
-Vasquez,D,Genoa,4.9,5.9
-Baschirotto,D,Lecce,5.8,1.9
-Bijol,D,Udinese,4.5,7.9
-Carlos Augusto,D,Inter,6.1,3.6
-Dodo',D,Fiorentina,3.4,9.3
-Biraghi,D,Fiorentina,5.1,7.3
+Sava,P,Udinese,0.6,2.6
+Dimarco,D,Inter,5.8,8.2
+Hernandez T.,D,Milan,5.3,8.1
+Di Lorenzo,D,Napoli,6.2,2.8
+Bastoni,D,Inter,5.1,7.6
+Buongiorno,D,Napoli,4.7,8.6
+Bremer,D,Juventus,4.1,10.4
+Dumfries,D,Inter,5.4,8.1
+Gosens,D,Fiorentina,3.6,11.2
+Pavard,D,Inter,2.5,9.1
+Spinazzola,D,Napoli,4.2,9.0
+Danilo,D,Juventus,4.2,9.3
+Tomori,D,Milan,4.4,8.5
+Bellanova,D,Atalanta,4.9,7.0
+Ruggeri,D,Atalanta,4.1,8.2
+Mancini,D,Roma,5.9,2.9
+Rrahmani,D,Napoli,5.3,6.0
+Emerson Royal,D,Milan,0.8,3.8
+Pavlovic,D,Milan,1.4,7.3
+Cambiaso,D,Juventus,5.3,5.4
+Acerbi,D,Inter,4.5,8.1
+Zappacosta,D,Atalanta,4.5,9.7
+Darmian,D,Inter,5.0,7.2
+Angelino,D,Roma,3.0,10.0
+Hermoso,D,Roma,0.5,2.6
+Martinez Quarta,D,Fiorentina,3.4,10.4
+Kossounou,D,Atalanta,1.0,4.8
+Coco,D,Torino,1.7,7.5
+Luperto,D,Cagliari,5.9,2.4
+Romagnoli,D,Lazio,4.9,6.3
+Sergi Roberto,D,Como,0.7,3.5
+N'Dicka,D,Roma,3.3,9.0
+Vasquez,D,Genoa,5.2,5.3
+Baschirotto,D,Lecce,5.9,1.9
+Bijol,D,Udinese,4.6,7.3
+Carlos Augusto,D,Inter,5.8,5.7
+Dodo',D,Fiorentina,4.0,8.8
+Biraghi,D,Fiorentina,4.5,8.2
 Varane,D,Como,0.0,0.0
-Kolasinac,D,Atalanta,2.3,8.9
-Mina,D,Cagliari,1.6,7.7
-Miranda J.,D,Bologna,0.2,1.3
-Ismajli,D,Empoli,4.0,7.7
-Parisi,D,Fiorentina,4.2,8.0
-Casale,D,Bologna,3.8,8.2
-Pongracic,D,Fiorentina,3.4,8.4
-Perez N.,D,Udinese,5.4,3.7
-Holm,D,Bologna,3.2,9.8
-Gatti,D,Juventus,4.0,9.2
-Gigot,D,Lazio,0.0,0.0
-Hien,D,Atalanta,4.4,6.5
-Beukema,D,Bologna,2.5,9.3
-Dossena,D,Como,2.8,9.7
-Tchatchoua,D,Verona,0.3,2.1
-Masina,D,Torino,2.8,9.6
-De Vrij,D,Inter,4.1,9.0
-Pezzella Giu.,D,Empoli,2.8,8.3
-Djimsiti,D,Atalanta,4.7,5.7
-Sabelli,D,Genoa,2.6,8.8
-Bani,D,Genoa,2.2,9.0
-Smalling,D,Roma,3.2,10.9
-Ranieri L.,D,Fiorentina,2.8,9.3
-Kyriakopoulos,D,Monza,4.2,8.3
-Maripan,D,Torino,0.0,0.0
-Mari',D,Monza,5.0,5.1
-Erlic,D,Bologna,4.5,6.0
-Vojvoda,D,Torino,4.5,6.9
-Godfrey,D,Atalanta,0.1,0.4
-Moreno Alb.,D,Como,0.2,1.0
-Scalvini,D,Atalanta,5.0,6.5
-Tavares N.,D,Lazio,0.1,1.1
-Olivera,D,Napoli,4.3,8.2
-Valeri,D,Parma,4.3,8.4
-Cabal,D,Juventus,2.6,8.4
+Kolasinac,D,Atalanta,2.8,9.3
+Mina,D,Cagliari,2.7,9.8
+Miranda J.,D,Bologna,1.7,7.8
+Ismajli,D,Empoli,4.1,7.8
+Parisi,D,Fiorentina,4.2,8.3
+Casale,D,Bologna,3.3,8.5
+Pongracic,D,Fiorentina,3.3,8.5
+Perez N.,D,Udinese,3.7,8.8
+Holm,D,Bologna,3.3,9.7
+Gatti,D,Juventus,4.3,8.6
+Gigot,D,Lazio,0.8,4.9
+Hien,D,Atalanta,4.5,6.2
+Beukema,D,Bologna,3.3,9.2
+Dossena,D,Como,3.0,9.4
+Tchatchoua,D,Verona,1.8,8.0
+Masina,D,Torino,3.3,9.5
+De Vrij,D,Inter,4.2,9.4
+Pezzella Giu.,D,Empoli,3.7,8.3
+Djimsiti,D,Atalanta,4.9,5.3
+Sabelli,D,Genoa,3.3,8.6
+Bani,D,Genoa,2.4,9.0
+Smalling,D,Roma,2.2,9.7
+Ranieri L.,D,Fiorentina,3.8,8.9
+Kyriakopoulos,D,Monza,4.5,8.0
+Maripan,D,Torino,1.5,6.9
+Mari',D,Monza,4.9,5.4
+Erlic,D,Bologna,3.4,8.3
+Vojvoda,D,Torino,4.5,7.2
+Godfrey,D,Atalanta,0.1,0.3
+Moreno Alb.,D,Como,1.2,5.7
+Scalvini,D,Atalanta,3.8,9.3
+Tavares N.,D,Lazio,1.4,7.2
+Olivera,D,Napoli,4.5,7.4
+Valeri,D,Parma,4.8,7.4
+Cabal,D,Juventus,2.0,7.7
 Lucumi',D,Bologna,4.7,5.6
-Ehizibue,D,Udinese,4.0,8.4
-Posch,D,Bologna,5.2,7.9
-Dorgu,D,Lecce,2.6,9.3
-Marin R.,D,Napoli,0.0,0.0
-Sosa B.,D,Torino,0.1,0.8
+Ehizibue,D,Udinese,4.3,7.2
+Posch,D,Bologna,4.3,9.7
+Dorgu,D,Lecce,2.8,10.1
+Marin R.,D,Napoli,0.2,1.2
+Sosa B.,D,Torino,0.9,4.5
 Izzo,D,Monza,4.1,7.4
-Calabria,D,Milan,4.3,8.1
-Pereira P.,D,Monza,1.9,7.6
-Hateboer,D,Atalanta,3.0,8.9
-Palomino,D,Cagliari,1.6,6.7
-Marusic,D,Lazio,5.4,3.0
-Lazzari,D,Lazio,4.1,7.6
-Zortea,D,Cagliari,3.1,10.9
-Candela,D,Venezia,0.2,0.9
-Zappa,D,Cagliari,3.1,9.0
-Zanoli,D,Genoa,3.5,9.5
-Guilbert,D,Lecce,0.1,0.5
-Viti,D,Empoli,1.4,6.7
-Gendrey,D,Lecce,5.7,2.0
-Schuurs,D,Torino,3.1,9.9
-Pedersen,D,Torino,2.1,7.8
-Giannetti L.,D,Udinese,0.8,4.5
-Frese,D,Verona,0.2,1.2
-Circati,D,Parma,0.2,1.3
-Van Der Brempt,D,Como,0.1,0.5
-Rugani,D,Juventus,2.1,9.0
-Zampano,D,Venezia,0.2,1.3
-Martin,D,Genoa,1.9,7.9
-Lazaro,D,Torino,4.7,6.9
-Augello,D,Cagliari,5.4,3.8
-Dawidowicz,D,Verona,3.9,7.3
-Gallo,D,Lecce,5.2,4.0
-Carboni A.,D,Monza,1.7,7.4
-Caldirola,D,Monza,4.7,6.6
-Bradaric,D,Verona,4.8,5.0
-Daniliuc,D,Verona,2.9,7.8
-Kamara H.,D,Udinese,2.8,9.4
-De Winter,D,Genoa,3.3,8.1
-Coppola D.,D,Verona,3.4,8.8
-Birindelli,D,Monza,5.0,4.3
-Kayode,D,Fiorentina,2.1,8.9
-Vogliacco,D,Genoa,1.8,8.1
-Delprato,D,Parma,0.1,0.6
-Idzes,D,Venezia,0.2,1.0
-Sverko,D,Venezia,0.2,1.2
-Abdulhamid,D,Roma,0.0,0.0
-Juan Jesus,D,Napoli,3.0,9.1
-Patric,D,Lazio,3.1,9.8
-Toloi,D,Atalanta,3.8,8.8
-Cuadrado,D,Atalanta,0.8,4.3
-Lykogiannis,D,Bologna,3.6,10.3
-Kabasele,D,Udinese,1.1,5.5
-Walukiewicz,D,Torino,3.0,8.4
-Celik,D,Roma,3.2,8.5
-Bakker,D,Atalanta,1.1,5.8
-Osorio,D,Parma,0.1,0.4
-Di Pardo,D,Cagliari,1.1,5.2
-Stojanovic,D,Empoli,2.0,7.6
-Mazzocchi,D,Napoli,4.4,7.9
-Svoboda,D,Venezia,0.2,1.2
-Gila,D,Lazio,1.9,7.6
-Bisseck,D,Inter,1.4,7.7
-Azzi,D,Cagliari,2.1,7.9
-Ferreira J.,D,Udinese,2.5,8.0
-Natan,D,Napoli,1.0,4.8
-Kristensen T.,D,Udinese,2.0,7.7
-Gaspar K.,D,Lecce,0.2,1.4
-Coulibaly W.,D,Parma,0.2,1.4
-Savona,D,Juventus,0.3,2.1
-Moreno M.,D,Fiorentina,0.0,0.0
-Kempf,D,Como,0.1,0.4
-Hysaj,D,Lazio,4.3,7.2
-D'Ambrosio,D,Monza,1.8,7.1
-Ceccherini,D,Verona,1.6,7.5
-Magnani,D,Verona,4.4,6.5
-Gabbia,D,Milan,2.3,8.9
-Kalulu,D,Juventus,3.2,8.8
-Balogh,D,Parma,0.2,1.5
-Altare,D,Venezia,0.2,1.0
-Ebuehi,D,Empoli,3.2,10.2
-Cacace,D,Empoli,3.3,8.1
-Ebosele,D,Udinese,3.5,8.3
-Toure' I.s.,D,Udinese,0.0,0.0
-Thiaw,D,Milan,2.9,8.2
-Zemura,D,Udinese,2.2,8.5
-Wieteska,D,Cagliari,1.4,6.2
-Iovine,D,Como,0.1,0.8
-Norton-Cuffy,D,Genoa,0.0,0.0
-Palacios T.,D,Inter,0.0,0.0
-Jean,D,Lecce,0.1,0.4
-Schingtienne,D,Venezia,0.0,0.0
-Barba,D,Como,0.1,0.6
-Mario Rui,D,Napoli,3.3,9.4
-Goldaniga,D,Como,1.0,4.7
-De Silvestri,D,Bologna,2.4,10.0
-Faraoni,D,Verona,3.2,9.3
-Bonifazi,D,Lecce,1.4,6.2
-Pellegrini Lu.,D,Lazio,1.9,7.7
-Bettella,D,Monza,0.1,0.4
-Sala M.,D,Como,0.1,0.3
-Kumbulla,D,Roma,0.9,4.4
-Valenti,D,Parma,0.0,0.0
-Sambia,D,Empoli,3.0,9.5
-Carboni F.,D,Venezia,0.2,1.4
-Hatzidiakos,D,Cagliari,0.9,4.2
-Comuzzo,D,Fiorentina,0.5,2.7
-Goglichidze,D,Empoli,0.1,0.5
-Dahl,D,Roma,0.0,0.0
+Calabria,D,Milan,3.7,9.0
+Pereira P.,D,Monza,2.9,8.5
+Hateboer,D,Atalanta,2.0,8.0
+Palomino,D,Cagliari,1.9,7.7
+Marusic,D,Lazio,5.5,3.6
+Lazzari,D,Lazio,3.9,7.8
+Zortea,D,Cagliari,4.2,10.9
+Candela,D,Venezia,0.6,3.0
+Zappa,D,Cagliari,3.9,8.6
+Zanoli,D,Genoa,3.9,8.9
+Guilbert,D,Lecce,1.5,6.6
+Viti,D,Empoli,2.4,9.2
+Gendrey,D,Lecce,3.9,8.5
+Schuurs,D,Torino,2.1,8.8
+Pedersen,D,Torino,2.9,8.3
+Giannetti L.,D,Udinese,1.1,5.3
+Frese,D,Verona,0.6,3.3
+Circati,D,Parma,0.4,2.1
+Van Der Brempt,D,Como,1.1,5.4
+Rugani,D,Juventus,1.4,7.1
+Zampano,D,Venezia,1.2,5.9
+Martin,D,Genoa,3.2,9.8
+Lazaro,D,Torino,4.8,6.3
+Augello,D,Cagliari,5.5,3.4
+Dawidowicz,D,Verona,3.7,7.4
+Gallo,D,Lecce,5.0,4.6
+Carboni A.,D,Monza,2.3,8.3
+Caldirola,D,Monza,3.7,8.6
+Bradaric,D,Verona,4.7,5.4
+Daniliuc,D,Verona,2.8,7.8
+Kamara H.,D,Udinese,3.4,9.5
+De Winter,D,Genoa,3.4,8.8
+Coppola D.,D,Verona,3.9,8.4
+Birindelli,D,Monza,4.5,7.2
+Kayode,D,Fiorentina,1.6,7.5
+Vogliacco,D,Genoa,2.1,8.4
+Delprato,D,Parma,1.9,9.0
+Idzes,D,Venezia,1.8,7.9
+Sverko,D,Venezia,0.8,4.3
+Abdulhamid,D,Roma,0.2,1.2
+Juan Jesus,D,Napoli,2.8,9.0
+Patric,D,Lazio,2.5,9.5
+Toloi,D,Atalanta,3.1,9.3
+Cuadrado,D,Atalanta,1.8,8.0
+Lykogiannis,D,Bologna,3.3,10.2
+Kabasele,D,Udinese,1.5,7.3
+Walukiewicz,D,Torino,3.5,7.8
+Celik,D,Roma,3.6,8.1
+Bakker,D,Atalanta,0.8,4.2
+Osorio,D,Parma,0.1,0.7
+Di Pardo,D,Cagliari,0.8,4.0
+Stojanovic,D,Empoli,1.4,6.1
+Mazzocchi,D,Napoli,3.9,8.7
+Svoboda,D,Venezia,0.8,4.1
+Gila,D,Lazio,3.0,9.2
+Bisseck,D,Inter,2.4,10.4
+Azzi,D,Cagliari,1.6,6.7
+Ferreira J.,D,Udinese,1.7,6.8
+Natan,D,Napoli,0.7,3.5
+Kristensen T.,D,Udinese,2.6,8.8
+Gaspar K.,D,Lecce,1.4,6.7
+Coulibaly W.,D,Parma,0.6,3.2
+Savona,D,Juventus,1.5,7.0
+Moreno M.,D,Fiorentina,0.2,1.1
+Kempf,D,Como,1.6,6.9
+Hysaj,D,Lazio,3.5,8.8
+D'Ambrosio,D,Monza,2.1,7.6
+Ceccherini,D,Verona,1.2,5.9
+Magnani,D,Verona,3.6,8.0
+Gabbia,D,Milan,3.0,9.9
+Kalulu,D,Juventus,3.8,8.7
+Balogh,D,Parma,1.4,6.3
+Altare,D,Venezia,0.6,3.1
+Ebuehi,D,Empoli,2.4,9.6
+Cacace,D,Empoli,3.8,8.2
+Ebosele,D,Udinese,2.4,8.3
+Toure' I.s.,D,Udinese,0.6,3.1
+Thiaw,D,Milan,3.0,8.2
+Zemura,D,Udinese,2.7,9.2
+Wieteska,D,Cagliari,1.2,5.2
+Iovine,D,Como,0.5,2.5
+Norton-Cuffy,D,Genoa,0.8,4.0
+Palacios T.,D,Inter,0.5,2.4
+Jean,D,Lecce,0.9,4.6
+Schingtienne,D,Venezia,0.8,3.9
+Barba,D,Como,0.3,1.7
+Mario Rui,D,Napoli,2.2,8.7
+Goldaniga,D,Como,2.2,7.9
+De Silvestri,D,Bologna,2.6,10.0
+Faraoni,D,Verona,2.5,8.9
+Bonifazi,D,Lecce,1.1,5.2
+Pellegrini Lu.,D,Lazio,2.6,8.9
+Bettella,D,Monza,0.1,0.3
+Sala M.,D,Como,0.5,2.5
+Kumbulla,D,Roma,0.6,3.2
+Valenti,D,Parma,1.1,5.5
+Sambia,D,Empoli,2.9,9.3
+Carboni F.,D,Venezia,0.6,3.0
+Hatzidiakos,D,Cagliari,0.6,3.0
+Comuzzo,D,Fiorentina,2.0,8.1
+Goglichidze,D,Empoli,1.7,7.0
+Dahl,D,Roma,0.1,0.6
 Esteves G.,D,Udinese,0.0,0.0
-Sagrado,D,Venezia,0.1,0.4
-Pelmard,D,Lecce,0.0,0.0
-Dembele' A.,D,Torino,0.2,1.2
-Leoni,D,Parma,0.0,0.0
-De Sciglio,D,Empoli,1.3,5.9
+Sagrado,D,Venezia,0.1,0.7
+Pelmard,D,Lecce,0.1,0.8
+Dembele' A.,D,Torino,0.8,4.2
+Leoni,D,Parma,0.9,4.6
+De Sciglio,D,Empoli,1.7,7.3
 Di Chiara,D,Parma,0.0,0.0
-Cassandro,D,Como,0.1,0.4
-Djalo',D,Juventus,0.1,0.4
-Haps,D,Venezia,1.3,6.0
-Obert,D,Cagliari,1.3,5.4
-Terracciano F.,D,Milan,1.6,7.0
-Ebosse,D,Udinese,1.5,6.4
-Abankwah,D,Udinese,0.2,1.0
-Matturro,D,Genoa,0.4,2.2
-Okou,D,Verona,0.0,0.0
-Corazza,D,Bologna,0.7,3.5
-Sazonov,D,Empoli,0.9,4.5
+Cassandro,D,Como,0.1,0.3
+Djalo',D,Juventus,0.1,0.3
+Haps,D,Venezia,2.1,8.5
+Obert,D,Cagliari,2.0,7.8
+Terracciano F.,D,Milan,1.8,7.8
+Ebosse,D,Udinese,1.2,5.4
+Abankwah,D,Udinese,0.4,2.4
+Matturro,D,Genoa,0.9,4.3
+Okou,D,Verona,0.1,0.3
+Corazza,D,Bologna,0.5,2.5
+Sazonov,D,Empoli,0.6,3.3
 Ilic M.,D,Bologna,0.0,0.0
-Dellavalle,D,Torino,0.1,0.4
-Ghilardi,D,Verona,0.0,0.0
+Dellavalle,D,Torino,0.1,0.3
+Ghilardi,D,Verona,1.1,5.2
 Veroli,D,Cagliari,0.0,0.0
 Kovacik,D,Como,0.0,0.0
 Sangare' B.,D,Roma,0.0,0.0
 Lucchesi,D,Venezia,0.0,0.0
-Marcandalli,D,Genoa,0.0,0.0
-Rouhi,D,Juventus,0.1,0.4
-Marianucci,D,Empoli,0.0,0.0
-Palestra,D,Atalanta,0.2,1.3
-Pulisic,C,Milan,3.7,16.4
-Calhanoglu,C,Inter,6.2,9.8
-Koopmeiners,C,Juventus,6.3,12.6
-Zaccagni,C,Lazio,6.0,10.4
-Politano,C,Napoli,5.6,8.7
-Barella,C,Inter,6.4,4.4
-Colpani,C,Fiorentina,5.8,8.0
-Pellegrini Lo.,C,Roma,5.3,9.4
-Orsolini,C,Bologna,6.1,11.4
-Man,C,Parma,0.3,2.9
-Neres,C,Napoli,0.2,1.5
-Douglas Luiz,C,Juventus,0.2,1.3
-Frattesi,C,Inter,6.1,6.8
-Loftus-Cheek,C,Milan,2.7,11.8
-Ferguson,C,Bologna,5.5,9.8
-McTominay,C,Napoli,0.0,0.0
-Samardzic,C,Atalanta,6.1,5.3
-Mkhitaryan,C,Inter,5.8,6.3
-Ederson D.s.,C,Atalanta,5.9,3.9
-Pasalic,C,Atalanta,5.7,7.2
-Vlasic,C,Torino,5.6,7.5
-Fabbian,C,Bologna,2.6,11.9
-Bernabe',C,Parma,0.2,1.5
-Harroui,C,Verona,3.6,11.1
-Suslov,C,Verona,2.8,11.0
-Zaniolo,C,Atalanta,1.0,5.2
-Strefezza,C,Como,4.7,10.3
-Da Cunha,C,Como,0.2,1.2
-Reijnders,C,Milan,3.1,10.9
-Lazovic,C,Verona,5.4,8.3
-Pessina,C,Monza,6.1,4.6
-Zambo Anguissa,C,Napoli,5.8,4.4
-Malinovskyi,C,Genoa,3.7,11.1
-Frendrup,C,Genoa,3.2,10.9
-Conceicao,C,Juventus,0.1,0.4
-Zielinski,C,Inter,5.4,7.9
-Cristante,C,Roma,5.9,3.0
-Freuler,C,Bologna,2.7,9.4
-Fagioli,C,Juventus,3.0,11.0
-Chukwueze,C,Milan,2.1,8.8
-Maldini,C,Monza,3.3,12.4
-Messias,C,Genoa,3.8,11.4
-Thuram K.,C,Juventus,0.1,0.5
-Ndoye,C,Bologna,2.6,9.4
-Aebischer,C,Bologna,5.3,3.6
-Lovric,C,Udinese,5.6,6.1
-Le Fee,C,Roma,0.2,0.9
-Locatelli,C,Juventus,5.4,3.9
-Guendouzi,C,Lazio,2.8,10.1
-Lobotka,C,Napoli,6.1,0.6
-Zurkowski,C,Empoli,2.0,10.5
-Castrovilli,C,Lazio,1.8,9.5
-Gyasi,C,Empoli,5.3,4.6
-Ilic,C,Torino,4.8,9.1
-Ricci S.,C,Torino,4.8,6.8
-Baldanzi,C,Roma,4.5,9.7
-Oristanio,C,Venezia,2.2,9.5
-Tete Morente,C,Lecce,0.2,1.2
-Verdi,C,Como,2.2,10.8
-Duncan,C,Venezia,4.5,8.4
-Sottil,C,Fiorentina,3.3,10.7
-Gaetano,C,Cagliari,2.4,11.2
-Amrabat,C,Fiorentina,2.3,8.4
-Kone' M.,C,Roma,0.1,0.4
-Tchaouna,C,Lazio,2.9,11.1
-Richardson,C,Fiorentina,0.1,0.4
-De Roon,C,Atalanta,5.2,5.4
-Badelj,C,Genoa,2.8,9.7
-Vecino,C,Lazio,5.2,7.4
-El Shaarawy,C,Roma,5.3,9.0
-Mandragora,C,Fiorentina,5.1,7.0
-Mazzitelli,C,Como,2.5,11.3
-Bennacer,C,Milan,4.0,10.9
-Duda,C,Verona,3.7,8.9
-Rovella,C,Lazio,4.1,8.6
-Fofana Y.,C,Milan,0.1,0.7
-Brescianini,C,Atalanta,3.2,12.3
-McKennie,C,Juventus,0.1,0.4
-Gilmour,C,Napoli,0.0,0.0
-Sohm,C,Parma,0.2,1.5
-Oudin,C,Lecce,5.1,8.2
-Payero,C,Udinese,2.4,9.1
-Marchwinski,C,Lecce,0.1,0.4
-Ekkelenkamp,C,Udinese,0.2,1.3
-Paz N.,C,Como,0.2,1.0
-Paredes,C,Roma,4.5,7.8
-Sensi,C,Monza,2.5,10.0
-Ikone',C,Fiorentina,5.0,8.0
-Weah,C,Juventus,2.4,8.9
-Tameze,C,Torino,5.0,4.1
-Marin,C,Cagliari,5.1,6.1
+Marcandalli,D,Genoa,0.6,3.0
+Rouhi,D,Juventus,0.2,1.3
+Marianucci,D,Empoli,0.9,4.5
+Palestra,D,Atalanta,0.5,2.9
+Pulisic,C,Milan,4.7,16.6
+Calhanoglu,C,Inter,5.8,10.4
+Koopmeiners,C,Juventus,5.9,11.5
+Zaccagni,C,Lazio,6.1,10.0
+Politano,C,Napoli,5.9,6.8
+Barella,C,Inter,6.2,5.1
+Colpani,C,Fiorentina,5.1,9.8
+Pellegrini Lo.,C,Roma,4.8,10.1
+Orsolini,C,Bologna,6.2,12.9
+Man,C,Parma,1.8,9.1
+Neres,C,Napoli,1.7,8.6
+Douglas Luiz,C,Juventus,1.0,4.7
+Frattesi,C,Inter,5.6,9.2
+Loftus-Cheek,C,Milan,2.8,11.1
+Ferguson,C,Bologna,4.6,11.6
+McTominay,C,Napoli,2.4,14.3
+Samardzic,C,Atalanta,5.8,6.1
+Mkhitaryan,C,Inter,5.6,6.3
+Ederson D.s.,C,Atalanta,5.9,4.4
+Pasalic,C,Atalanta,5.7,6.8
+Vlasic,C,Torino,5.6,7.4
+Fabbian,C,Bologna,3.3,11.6
+Bernabe',C,Parma,1.2,6.3
+Harroui,C,Verona,2.9,11.1
+Suslov,C,Verona,3.3,10.0
+Zaniolo,C,Atalanta,1.9,8.3
+Strefezza,C,Como,5.2,9.5
+Da Cunha,C,Como,2.1,9.3
+Reijnders,C,Milan,4.3,12.8
+Lazovic,C,Verona,4.9,9.2
+Pessina,C,Monza,4.6,10.2
+Zambo Anguissa,C,Napoli,6.0,5.0
+Malinovskyi,C,Genoa,2.9,11.1
+Frendrup,C,Genoa,4.0,9.8
+Conceicao,C,Juventus,1.6,8.1
+Zielinski,C,Inter,5.2,8.2
+Cristante,C,Roma,5.7,5.1
+Freuler,C,Bologna,3.8,9.3
+Fagioli,C,Juventus,3.7,10.3
+Chukwueze,C,Milan,2.8,10.5
+Maldini,C,Monza,3.8,12.2
+Messias,C,Genoa,3.3,10.9
+Thuram K.,C,Juventus,2.1,10.6
+Ndoye,C,Bologna,3.6,13.0
+Aebischer,C,Bologna,4.3,7.2
+Lovric,C,Udinese,5.6,5.4
+Le Fee,C,Roma,0.3,1.7
+Locatelli,C,Juventus,5.6,3.7
+Guendouzi,C,Lazio,3.8,9.9
+Lobotka,C,Napoli,5.8,2.3
+Zurkowski,C,Empoli,1.6,8.8
+Castrovilli,C,Lazio,2.3,9.6
+Gyasi,C,Empoli,5.3,4.1
+Ilic,C,Torino,4.1,9.8
+Ricci S.,C,Torino,5.0,6.3
+Baldanzi,C,Roma,4.6,8.9
+Oristanio,C,Venezia,3.4,10.8
+Tete Morente,C,Lecce,1.7,8.2
+Verdi,C,Como,1.9,9.4
+Duncan,C,Venezia,3.7,9.6
+Sottil,C,Fiorentina,3.5,10.3
+Gaetano,C,Cagliari,3.3,11.9
+Amrabat,C,Fiorentina,1.6,6.8
+Kone' M.,C,Roma,1.9,8.6
+Tchaouna,C,Lazio,3.0,10.5
+Richardson,C,Fiorentina,1.4,6.3
+De Roon,C,Atalanta,5.6,5.2
+Badelj,C,Genoa,2.9,9.7
+Vecino,C,Lazio,4.5,9.5
+El Shaarawy,C,Roma,5.4,8.4
+Mandragora,C,Fiorentina,5.1,8.1
+Mazzitelli,C,Como,2.3,10.6
+Bennacer,C,Milan,3.0,10.8
+Duda,C,Verona,3.8,8.8
+Rovella,C,Lazio,4.5,7.6
+Fofana Y.,C,Milan,2.0,8.6
+Brescianini,C,Atalanta,3.7,11.7
+McKennie,C,Juventus,1.8,8.2
+Gilmour,C,Napoli,1.4,6.5
+Sohm,C,Parma,2.1,9.4
+Oudin,C,Lecce,3.9,10.3
+Payero,C,Udinese,2.9,9.5
+Marchwinski,C,Lecce,0.1,0.3
+Ekkelenkamp,C,Udinese,1.9,8.9
+Paz N.,C,Como,2.2,11.5
+Paredes,C,Roma,4.3,9.4
+Sensi,C,Monza,2.4,9.7
+Ikone',C,Fiorentina,4.7,8.5
+Weah,C,Juventus,3.2,10.6
+Tameze,C,Torino,4.4,6.4
+Marin,C,Cagliari,5.1,6.6
 Tessmann,C,Venezia,0.0,0.0
-Busio,C,Venezia,0.0,0.0
-Adli,C,Fiorentina,2.4,9.3
-Fazzini,C,Empoli,4.1,7.8
-Iling Junior,C,Bologna,1.9,8.3
-Folorunsho,C,Napoli,2.8,11.3
-Ramadani,C,Lecce,2.7,8.7
-Karlsson,C,Bologna,0.1,0.7
-Dele-Bashiru,C,Lazio,0.2,1.5
-Karlstrom,C,Udinese,0.2,1.4
-Keita M.,C,Parma,0.0,0.0
-Viola,C,Cagliari,2.3,10.9
-Gagliardini,C,Monza,4.0,7.6
-Kastanos,C,Verona,4.4,8.8
-Barak,C,Fiorentina,4.1,9.3
-Valoti,C,Monza,1.2,5.5
-Thorsby,C,Genoa,2.1,9.3
-Hernani,C,Parma,0.0,0.0
-Henderson L.,C,Empoli,2.1,7.8
-Musah,C,Milan,2.5,8.7
-Bove,C,Fiorentina,4.1,8.2
-Coulibaly L.,C,Lecce,5.0,5.8
-Asllani,C,Inter,3.6,9.4
-Bondo,C,Monza,2.4,8.4
-Perrone,C,Como,0.2,0.9
-Forson O.,C,Monza,0.0,0.0
-Felici,C,Cagliari,0.1,0.4
-Fadera,C,Como,0.1,0.4
-Deiola,C,Cagliari,2.2,7.9
-Linetty,C,Torino,4.6,5.9
-Saelemaekers,C,Roma,4.9,8.6
-Estevez,C,Parma,0.1,0.8
-Zalewski,C,Roma,4.4,7.6
-Urbanski,C,Bologna,1.7,7.2
-Maleh,C,Empoli,4.4,6.0
-Ciurria,C,Monza,4.7,9.5
-Ellertsson,C,Venezia,1.1,5.2
-Rafia,C,Lecce,2.2,8.3
-Prati,C,Cagliari,2.2,8.6
-Serdar,C,Verona,2.0,7.9
-Pierret,C,Lecce,0.2,1.3
-Andersen M.k.,C,Venezia,0.2,1.5
-Grassi,C,Empoli,3.9,7.8
-Cataldi,C,Fiorentina,4.4,7.2
-Baselli,C,Como,0.1,0.4
-Haas,C,Empoli,2.1,8.3
-Nicolussi Caviglia,C,Venezia,1.7,7.4
-Kostic,C,Juventus,5.3,6.7
-Adopo,C,Cagliari,0.9,4.7
-Bjarkason,C,Venezia,0.0,0.0
-Miretti,C,Genoa,3.9,8.4
-Vignato S.,C,Monza,1.4,6.8
-Alidou,C,Verona,0.1,0.4
-Moro N.,C,Bologna,4.1,9.2
-Gineitis,C,Torino,1.1,5.5
-Zarraga,C,Udinese,1.3,7.0
-El Azzouzi,C,Bologna,1.5,7.7
-Makoumbou,C,Cagliari,2.3,8.0
-Cajuste,C,Napoli,1.9,7.4
-Braunoder,C,Como,0.1,0.7
-Engelhardt,C,Como,0.1,0.3
-Rui Modesto,C,Udinese,0.0,0.0
-Yeboah J.,C,Venezia,0.0,0.0
-Machin,C,Monza,2.6,8.7
-Jankto,C,Cagliari,1.4,7.0
-Cyprien,C,Parma,0.1,0.8
-Bianco,C,Monza,0.6,3.3
-Pisilli,C,Roma,0.2,1.3
-Belahyane,C,Verona,0.4,2.1
-Dani Silva,C,Verona,1.1,5.3
-Mitrovic S.,C,Verona,0.7,3.9
-Doumbia I.,C,Venezia,0.1,0.8
-Anjorin,C,Empoli,0.0,0.0
-Jajalo,C,Venezia,0.2,1.3
-Akpa Akpro,C,Lazio,3.2,9.1
-Pobega,C,Bologna,2.3,9.2
-Camara D.,C,Parma,0.1,0.4
-Crnigoj,C,Venezia,0.6,3.1
-Kone B.,C,Como,0.0,0.0
-Bohinen,C,Genoa,3.0,8.6
-Listkowski,C,Lecce,0.4,2.5
-Zerbin,C,Napoli,2.2,8.1
-Degli Innocenti,C,Empoli,0.1,0.4
+Busio,C,Venezia,1.7,7.7
+Adli,C,Fiorentina,3.1,11.1
+Fazzini,C,Empoli,4.0,9.7
+Iling Junior,C,Bologna,1.7,7.9
+Folorunsho,C,Napoli,3.0,10.4
+Ramadani,C,Lecce,3.3,8.9
+Karlsson,C,Bologna,1.0,5.5
+Dele-Bashiru,C,Lazio,1.2,6.8
+Karlstrom,C,Udinese,2.0,7.7
+Keita M.,C,Parma,1.6,6.5
+Viola,C,Cagliari,3.0,11.6
+Gagliardini,C,Monza,3.0,8.7
+Kastanos,C,Verona,4.3,8.6
+Barak,C,Fiorentina,2.8,10.0
+Valoti,C,Monza,1.1,5.1
+Thorsby,C,Genoa,2.9,9.5
+Hernani,C,Parma,1.4,7.5
+Henderson L.,C,Empoli,3.1,8.6
+Musah,C,Milan,3.0,8.6
+Bove,C,Fiorentina,3.4,9.8
+Coulibaly L.,C,Lecce,5.3,4.4
+Asllani,C,Inter,3.5,10.0
+Bondo,C,Monza,2.7,8.6
+Perrone,C,Como,1.4,6.6
+Forson O.,C,Monza,0.4,2.4
+Felici,C,Cagliari,1.0,5.2
+Fadera,C,Como,1.6,7.5
+Deiola,C,Cagliari,3.0,9.3
+Linetty,C,Torino,4.4,6.7
+Saelemaekers,C,Roma,4.8,10.7
+Estevez,C,Parma,0.7,3.8
+Zalewski,C,Roma,4.2,8.4
+Urbanski,C,Bologna,1.9,7.8
+Maleh,C,Empoli,3.9,7.3
+Ciurria,C,Monza,4.3,9.8
+Ellertsson,C,Venezia,2.6,9.5
+Rafia,C,Lecce,2.3,8.3
+Prati,C,Cagliari,2.1,8.3
+Serdar,C,Verona,2.6,9.5
+Pierret,C,Lecce,1.5,6.5
+Andersen M.k.,C,Venezia,0.1,1.0
+Grassi,C,Empoli,4.1,7.4
+Cataldi,C,Fiorentina,4.3,8.5
+Baselli,C,Como,0.1,0.6
+Haas,C,Empoli,1.8,7.6
+Nicolussi Caviglia,C,Venezia,3.0,10.6
+Kostic,C,Juventus,3.7,10.6
+Adopo,C,Cagliari,2.4,8.7
+Bjarkason,C,Venezia,0.5,2.4
+Miretti,C,Genoa,4.1,9.2
+Vignato S.,C,Monza,1.7,7.3
+Alidou,C,Verona,0.1,0.8
+Moro N.,C,Bologna,3.8,9.4
+Gineitis,C,Torino,2.5,9.4
+Zarraga,C,Udinese,2.1,8.8
+El Azzouzi,C,Bologna,1.1,6.1
+Makoumbou,C,Cagliari,3.2,8.5
+Cajuste,C,Napoli,1.3,5.8
+Braunoder,C,Como,0.4,1.9
+Engelhardt,C,Como,1.3,6.4
+Rui Modesto,C,Udinese,1.0,5.2
+Yeboah J.,C,Venezia,1.7,7.5
+Machin,C,Monza,1.8,7.4
+Jankto,C,Cagliari,1.0,5.2
+Cyprien,C,Parma,0.1,0.6
+Bianco,C,Monza,2.1,8.3
+Pisilli,C,Roma,1.6,7.6
+Belahyane,C,Verona,1.6,6.8
+Dani Silva,C,Verona,1.2,5.6
+Mitrovic S.,C,Verona,0.5,2.7
+Doumbia I.,C,Venezia,1.2,5.8
+Anjorin,C,Empoli,1.3,7.3
+Jajalo,C,Venezia,0.2,0.9
+Akpa Akpro,C,Lazio,2.8,8.7
+Pobega,C,Bologna,2.8,10.1
+Camara D.,C,Parma,1.1,5.3
+Crnigoj,C,Venezia,0.8,3.9
+Kone B.,C,Como,0.2,1.2
+Bohinen,C,Genoa,2.2,8.0
+Listkowski,C,Lecce,0.3,1.7
+Zerbin,C,Napoli,2.7,9.2
+Degli Innocenti,C,Empoli,0.1,0.3
 BERISHA M.,C,Lecce,0.0,0.0
-Sulemana I.,C,Atalanta,2.9,9.4
-Abildgaard,C,Como,1.0,4.7
+Sulemana I.,C,Atalanta,2.4,9.6
+Abildgaard,C,Como,0.7,3.4
 Belardinelli,C,Empoli,0.0,0.0
-Lella,C,Venezia,0.1,0.4
-Kaba,C,Lecce,1.7,6.9
-Zeroli,C,Milan,0.2,1.3
-Buchanan T.,C,Inter,0.0,0.0
+Lella,C,Venezia,0.1,0.3
+Kaba,C,Lecce,1.9,7.6
+Zeroli,C,Milan,0.6,3.2
+Buchanan T.,C,Inter,0.3,1.7
 Bellemo,C,Como,0.0,0.0
-Adzic,C,Juventus,0.0,0.0
-Liberali,C,Milan,0.0,0.0
-Cassa,C,Atalanta,0.2,0.9
+Adzic,C,Juventus,0.3,1.8
+Liberali,C,Milan,0.1,0.3
+Cassa,C,Atalanta,0.1,0.6
 Byar,C,Bologna,0.0,0.0
-Manzoni,C,Atalanta,0.1,0.4
+Manzoni,C,Atalanta,0.1,0.3
 Vos,C,Milan,0.0,0.0
 Kouda,C,Parma,0.0,0.0
 Hasa,C,Lecce,0.0,0.0
-Atta,C,Udinese,0.0,0.0
-Martinez L.,A,Inter,7.7,14.7
-Vlahovic,A,Juventus,5.8,16.6
-Lukaku,A,Napoli,5.5,15.5
-Thuram,A,Inter,3.9,19.2
-Osimhen,A,Napoli,6.2,23.3
-Dybala,A,Roma,5.7,19.1
-Dovbyk,A,Roma,0.2,1.0
-Kvaratskhelia,A,Napoli,3.4,16.5
-Scamacca,A,Atalanta,2.9,16.9
-Lookman,A,Atalanta,6.1,14.9
-Morata,A,Milan,0.1,1.0
-Zapata D.,A,Torino,5.7,10.5
-Leao,A,Milan,0.3,2.1
-Gudmundsson A.,A,Fiorentina,0.0,0.0
-Gonzalez N.,A,Juventus,4.9,14.3
-Castellanos,A,Lazio,3.1,12.2
-Retegui,A,Atalanta,2.8,14.0
-Kean,A,Fiorentina,4.0,11.0
-De Ketelaere,A,Atalanta,0.2,1.4
-Dallinga,A,Bologna,0.1,0.8
-Chiesa,A,Juventus,3.0,13.8
-Soule',A,Roma,4.5,12.9
-Pinamonti,A,Genoa,5.9,7.0
-Krstovic,A,Lecce,3.0,11.5
-Belotti,A,Como,5.0,9.1
-Dia,A,Lazio,4.9,17.4
-Yildiz,A,Juventus,2.4,10.0
-Sanchez,A,Udinese,1.9,9.7
-Pohjanpalo,A,Venezia,0.1,0.4
-Noslin,A,Lazio,1.8,10.9
-Taremi,A,Inter,0.3,1.6
-Adams C.,A,Torino,0.3,2.4
-Piccoli,A,Cagliari,4.8,8.9
-Lucca,A,Udinese,3.4,13.2
-Abraham,A,Milan,4.1,12.5
-Colombo,A,Empoli,4.9,9.7
-Tengstedt,A,Verona,0.3,1.8
-Luvumbo,A,Cagliari,2.8,11.6
-Djuric,A,Monza,5.4,8.3
-Vitinha O.,A,Genoa,1.0,6.1
-Okafor,A,Milan,2.7,12.5
-Isaksen,A,Lazio,2.5,10.9
-Milik,A,Juventus,4.9,10.0
-Simeone,A,Napoli,4.4,9.3
-Thauvin,A,Udinese,3.9,11.5
-Cambiaghi,A,Bologna,5.4,7.3
-Toure' E.,A,Atalanta,0.9,5.4
-Sanabria,A,Torino,6.0,7.9
-Odgaard,A,Bologna,1.1,6.4
-Raspadori,A,Napoli,5.2,7.2
-Almqvist,A,Parma,2.6,9.8
-Beltran L.,A,Fiorentina,2.8,11.6
-Mosquera,A,Verona,0.3,3.0
-Bonny,A,Parma,0.3,2.4
-Caprari,A,Monza,3.7,11.0
-Cutrone,A,Como,0.2,1.6
-Jovic,A,Milan,4.6,11.5
-Ekuban,A,Genoa,2.5,10.8
-Mota,A,Monza,5.3,8.6
-Banda,A,Lecce,4.7,8.1
-Ngonge,A,Napoli,4.0,12.8
-Brenner,A,Udinese,0.9,4.9
-Benedyczak,A,Parma,0.0,0.0
-Lapadula,A,Cagliari,2.0,9.1
-Arnautovic,A,Inter,4.5,14.9
-Mihaila,A,Parma,0.2,1.3
-Cheddira,A,Napoli,3.1,12.7
-Castro S.,A,Bologna,0.9,4.8
-Nzola,A,Fiorentina,5.4,10.8
-Cancellieri,A,Parma,4.6,8.6
-Davis K.,A,Udinese,0.9,4.9
-Caputo,A,Empoli,4.6,10.3
-Esposito Se.,A,Empoli,0.2,1.4
-Shomurodov,A,Roma,3.6,11.1
-Gytkjaer,A,Venezia,1.8,7.8
-Rocha Livramento,A,Verona,0.2,1.5
-Mbangula,A,Juventus,0.3,2.7
-Dominguez B.,A,Bologna,0.0,0.0
-Rebic,A,Lecce,1.9,9.5
-Petagna,A,Monza,4.1,10.3
-Pierini,A,Venezia,0.1,0.8
-Kouame',A,Fiorentina,4.4,10.4
-Sarr A.,A,Verona,0.0,0.0
-Pierotti,A,Lecce,1.1,5.3
-Tavsan,A,Verona,0.2,1.3
-Bravo,A,Udinese,0.1,0.4
-Pavoletti,A,Cagliari,1.9,10.4
-Pellegri,A,Empoli,3.3,9.9
-Success,A,Udinese,4.3,8.2
-Solbakken,A,Empoli,1.4,6.9
-Shpendi S.,A,Empoli,0.9,4.3
-Cerri,A,Como,1.1,5.4
-Correa,A,Inter,2.1,9.4
-Pedro,A,Lazio,5.6,5.3
-Raimondo,A,Venezia,0.4,2.1
-Pizarro,A,Udinese,0.0,0.0
-Gabrielloni,A,Como,0.2,0.9
+Atta,C,Udinese,1.5,7.1
+Martinez L.,A,Inter,7.3,14.6
+Vlahovic,A,Juventus,5.7,15.6
+Lukaku,A,Napoli,6.0,14.1
+Thuram,A,Inter,4.7,19.3
+Osimhen,A,Napoli,4.2,24.2
+Dybala,A,Roma,5.3,18.4
+Dovbyk,A,Roma,2.1,11.7
+Kvaratskhelia,A,Napoli,3.2,15.7
+Scamacca,A,Atalanta,2.1,14.0
+Lookman,A,Atalanta,6.2,15.3
+Morata,A,Milan,1.0,6.6
+Zapata D.,A,Torino,4.2,14.4
+Leao,A,Milan,2.1,11.6
+Gudmundsson A.,A,Fiorentina,1.4,8.6
+Gonzalez N.,A,Juventus,4.8,12.8
+Castellanos,A,Lazio,3.8,14.3
+Retegui,A,Atalanta,4.4,21.4
+Kean,A,Fiorentina,4.8,14.3
+De Ketelaere,A,Atalanta,2.2,11.8
+Dallinga,A,Bologna,1.7,8.3
+Chiesa,A,Juventus,2.0,11.3
+Soule',A,Roma,4.5,13.1
+Pinamonti,A,Genoa,6.1,7.0
+Krstovic,A,Lecce,4.2,12.8
+Belotti,A,Como,4.2,10.8
+Dia,A,Lazio,5.4,14.5
+Yildiz,A,Juventus,3.7,12.8
+Sanchez,A,Udinese,2.0,9.1
+Pohjanpalo,A,Venezia,1.2,7.4
+Noslin,A,Lazio,2.7,11.8
+Taremi,A,Inter,1.4,6.7
+Adams C.,A,Torino,2.2,11.6
+Piccoli,A,Cagliari,5.3,8.4
+Lucca,A,Udinese,4.2,13.4
+Abraham,A,Milan,4.2,11.7
+Colombo,A,Empoli,5.3,8.0
+Tengstedt,A,Verona,1.4,8.2
+Luvumbo,A,Cagliari,3.3,11.4
+Djuric,A,Monza,5.1,9.1
+Vitinha O.,A,Genoa,2.0,9.4
+Okafor,A,Milan,2.4,11.1
+Isaksen,A,Lazio,3.6,11.0
+Milik,A,Juventus,3.3,12.0
+Simeone,A,Napoli,4.5,8.3
+Thauvin,A,Udinese,4.0,12.8
+Cambiaghi,A,Bologna,4.7,9.4
+Toure' E.,A,Atalanta,0.6,3.8
+Sanabria,A,Torino,5.4,8.7
+Odgaard,A,Bologna,2.3,11.3
+Raspadori,A,Napoli,5.0,9.4
+Almqvist,A,Parma,3.2,9.6
+Beltran L.,A,Fiorentina,3.6,12.2
+Mosquera,A,Verona,2.0,9.5
+Bonny,A,Parma,2.2,10.8
+Caprari,A,Monza,4.2,10.1
+Cutrone,A,Como,2.0,11.0
+Jovic,A,Milan,3.9,12.3
+Ekuban,A,Genoa,2.7,10.8
+Mota,A,Monza,5.2,9.0
+Banda,A,Lecce,3.9,9.5
+Ngonge,A,Napoli,3.7,11.7
+Brenner,A,Udinese,0.9,5.0
+Benedyczak,A,Parma,0.5,2.7
+Lapadula,A,Cagliari,1.8,8.2
+Arnautovic,A,Inter,4.0,15.0
+Mihaila,A,Parma,1.1,5.2
+Cheddira,A,Napoli,2.1,10.8
+Castro S.,A,Bologna,2.6,12.1
+Nzola,A,Fiorentina,3.8,13.6
+Cancellieri,A,Parma,4.5,8.5
+Davis K.,A,Udinese,1.8,9.1
+Caputo,A,Empoli,3.1,11.6
+Esposito Se.,A,Empoli,2.0,10.7
+Shomurodov,A,Roma,3.8,11.0
+Gytkjaer,A,Venezia,2.6,9.4
+Rocha Livramento,A,Verona,1.5,6.7
+Mbangula,A,Juventus,1.3,7.7
+Dominguez B.,A,Bologna,1.4,7.9
+Rebic,A,Lecce,2.6,10.2
+Petagna,A,Monza,3.3,10.5
+Pierini,A,Venezia,0.2,0.9
+Kouame',A,Fiorentina,4.2,10.0
+Sarr A.,A,Verona,1.8,8.4
+Pierotti,A,Lecce,2.5,10.0
+Tavsan,A,Verona,0.2,0.9
+Bravo,A,Udinese,1.6,7.5
+Pavoletti,A,Cagliari,2.5,11.0
+Pellegri,A,Empoli,2.9,10.5
+Success,A,Udinese,3.0,9.7
+Solbakken,A,Empoli,1.8,7.6
+Shpendi S.,A,Empoli,0.6,3.1
+Cerri,A,Como,0.9,4.5
+Correa,A,Inter,2.5,10.7
+Pedro,A,Lazio,5.7,7.7
+Raimondo,A,Venezia,0.6,3.1
+Pizarro,A,Udinese,0.1,0.6
+Gabrielloni,A,Como,0.8,4.8
 Partipilo,A,Parma,0.0,0.0
-Charpentier,A,Parma,0.1,0.4
-Karamoh,A,Torino,2.7,10.6
-Ekong,A,Empoli,0.4,2.1
-Burnete,A,Lecce,0.1,0.4
-Cruz,A,Verona,0.3,1.6
-Camarda,A,Milan,0.2,0.9
-Ankeye,A,Genoa,0.4,2.5
-Mutandwa,A,Cagliari,0.4,2.9
-Joao Costa,A,Roma,0.2,1.2
-Jasim,A,Como,0.0,0.0
+Charpentier,A,Parma,0.6,3.6
+Karamoh,A,Torino,3.2,10.1
+Ekong,A,Empoli,0.9,4.6
+Burnete,A,Lecce,0.3,1.4
+Cruz,A,Verona,0.2,1.1
+Camarda,A,Milan,0.7,3.7
+Ankeye,A,Genoa,0.5,2.8
+Mutandwa,A,Cagliari,0.6,3.6
+Joao Costa,A,Roma,0.2,0.9
+Jasim,A,Como,0.1,0.6
 Gioacchini,A,Como,0.0,0.0
-Ekhator,A,Genoa,0.2,0.9
-Kowalski,A,Parma,0.1,0.4
+Ekhator,A,Genoa,1.3,6.4
+Kowalski,A,Parma,0.1,0.3

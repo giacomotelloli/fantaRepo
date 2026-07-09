@@ -12,24 +12,24 @@ def log_in(driver):
     title = driver.title
 
     driver.implicitly_wait(30.0)
-    """exitAdButton = driver.find_element(by=By.CLASS_NAME, value="qc-cmp2-close-icon")
+    exitAdButton = driver.find_element(by=By.CLASS_NAME, value="qc-cmp2-close-icon")
     exitAdButton.click()
     
-    exitAdButton2 = driver.find_element(by=By.ID , value="pe_close_btn_optin_6")
+    """exitAdButton2 = driver.find_element(by=By.ID , value="pe_close_btn_optin_6")
     exitAdButton2.click()"""
     username_box = driver.find_element(by=By.NAME, value="username")
     password_box = driver.find_element(by=By.NAME, value="password")
     submit_button = driver.find_element(by=By.CSS_SELECTOR, value="button")
 
-    username_box.send_keys("")
-    password_box.send_keys("")
+    username_box.send_keys("giacTell")
+    password_box.send_keys("29Woskxntg.")
     submit_button.click()
 
     #Aspetta che appaia la pagina home
     driver.implicitly_wait(10.0)
 
 def download_season_data(driver,season):
-    giornate = 3 
+    giornate = 2 
     driver.get("https://www.fantacalcio.it/voti-fantacalcio-serie-a")
 
     # Create an object of the Select class

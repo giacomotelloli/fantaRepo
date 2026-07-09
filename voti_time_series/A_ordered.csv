@@ -1,112 +1,112 @@
-Nome,Squadra,Ruolo,Media,Varianza
-Martinez L.,Inter,A,7.7,14.7
-Osimhen,Napoli,A,6.2,23.3
-Lookman,Atalanta,A,6.1,14.9
-Sanabria,Torino,A,6.0,7.9
-Pinamonti,Genoa,A,5.9,7.0
-Vlahovic,Juventus,A,5.8,16.6
-Dybala,Roma,A,5.7,19.1
-Zapata D.,Torino,A,5.7,10.5
-Pedro,Lazio,A,5.6,5.3
-Lukaku,Napoli,A,5.5,15.5
-Djuric,Monza,A,5.4,8.3
-Nzola,Fiorentina,A,5.4,10.8
-Cambiaghi,Bologna,A,5.4,7.3
-Mota,Monza,A,5.3,8.6
-Raspadori,Napoli,A,5.2,7.2
-Belotti,Como,A,5.0,9.1
-Gonzalez N.,Juventus,A,4.9,14.3
-Milik,Juventus,A,4.9,10.0
-Dia,Lazio,A,4.9,17.4
-Colombo,Empoli,A,4.9,9.7
-Piccoli,Cagliari,A,4.8,8.9
-Banda,Lecce,A,4.7,8.1
-Cancellieri,Parma,A,4.6,8.6
-Caputo,Empoli,A,4.6,10.3
-Jovic,Milan,A,4.6,11.5
-Soule',Roma,A,4.5,12.9
-Arnautovic,Inter,A,4.5,14.9
-Kouame',Fiorentina,A,4.4,10.4
-Simeone,Napoli,A,4.4,9.3
-Success,Udinese,A,4.3,8.2
-Petagna,Monza,A,4.1,10.3
-Abraham,Milan,A,4.1,12.5
-Kean,Fiorentina,A,4.0,11.0
-Ngonge,Napoli,A,4.0,12.8
-Thauvin,Udinese,A,3.9,11.5
-Thuram,Inter,A,3.9,19.2
-Caprari,Monza,A,3.7,11.0
-Shomurodov,Roma,A,3.6,11.1
-Lucca,Udinese,A,3.4,13.2
-Kvaratskhelia,Napoli,A,3.4,16.5
-Pellegri,Empoli,A,3.3,9.9
-Cheddira,Napoli,A,3.1,12.7
-Castellanos,Lazio,A,3.1,12.2
-Krstovic,Lecce,A,3.0,11.5
-Chiesa,Juventus,A,3.0,13.8
-Scamacca,Atalanta,A,2.9,16.9
-Retegui,Atalanta,A,2.8,14.0
-Beltran L.,Fiorentina,A,2.8,11.6
-Luvumbo,Cagliari,A,2.8,11.6
-Okafor,Milan,A,2.7,12.5
-Karamoh,Torino,A,2.7,10.6
-Almqvist,Parma,A,2.6,9.8
-Ekuban,Genoa,A,2.5,10.8
-Isaksen,Lazio,A,2.5,10.9
-Yildiz,Juventus,A,2.4,10.0
-Correa,Inter,A,2.1,9.4
-Lapadula,Cagliari,A,2.0,9.1
-Pavoletti,Cagliari,A,1.9,10.4
-Sanchez,Udinese,A,1.9,9.7
-Rebic,Lecce,A,1.9,9.5
-Gytkjaer,Venezia,A,1.8,7.8
-Noslin,Lazio,A,1.8,10.9
-Solbakken,Empoli,A,1.4,6.9
-Odgaard,Bologna,A,1.1,6.4
-Pierotti,Lecce,A,1.1,5.3
-Cerri,Como,A,1.1,5.4
-Vitinha O.,Genoa,A,1.0,6.1
-Shpendi S.,Empoli,A,0.9,4.3
-Davis K.,Udinese,A,0.9,4.9
-Castro S.,Bologna,A,0.9,4.8
-Brenner,Udinese,A,0.9,4.9
-Toure' E.,Atalanta,A,0.9,5.4
-Raimondo,Venezia,A,0.4,2.1
-Ekong,Empoli,A,0.4,2.1
-Ankeye,Genoa,A,0.4,2.5
-Mutandwa,Cagliari,A,0.4,2.9
-Adams C.,Torino,A,0.3,2.4
-Leao,Milan,A,0.3,2.1
-Mosquera,Verona,A,0.3,3.0
-Mbangula,Juventus,A,0.3,2.7
-Bonny,Parma,A,0.3,2.4
-Cruz,Verona,A,0.3,1.6
-Tengstedt,Verona,A,0.3,1.8
-Taremi,Inter,A,0.3,1.6
-Rocha Livramento,Verona,A,0.2,1.5
-Cutrone,Como,A,0.2,1.6
-Gabrielloni,Como,A,0.2,0.9
-Dovbyk,Roma,A,0.2,1.0
-Esposito Se.,Empoli,A,0.2,1.4
-De Ketelaere,Atalanta,A,0.2,1.4
-Camarda,Milan,A,0.2,0.9
-Mihaila,Parma,A,0.2,1.3
-Tavsan,Verona,A,0.2,1.3
-Joao Costa,Roma,A,0.2,1.2
-Ekhator,Genoa,A,0.2,0.9
-Burnete,Lecce,A,0.1,0.4
-Pohjanpalo,Venezia,A,0.1,0.4
-Morata,Milan,A,0.1,1.0
-Bravo,Udinese,A,0.1,0.4
-Charpentier,Parma,A,0.1,0.4
-Pierini,Venezia,A,0.1,0.8
-Dallinga,Bologna,A,0.1,0.8
-Kowalski,Parma,A,0.1,0.4
-Partipilo,Parma,A,0.0,0.0
-Dominguez B.,Bologna,A,0.0,0.0
-Gudmundsson A.,Fiorentina,A,0.0,0.0
-Sarr A.,Verona,A,0.0,0.0
-Jasim,Como,A,0.0,0.0
-Gioacchini,Como,A,0.0,0.0
-Pizarro,Udinese,A,0.0,0.0
-Benedyczak,Parma,A,0.0,0.0
+Nome;Squadra;Ruolo;Media;Varianza
+Martinez L.;Inter;A;7,3;14,6
+Lookman;Atalanta;A;6,2;15,3
+Pinamonti;Genoa;A;6,1;7
+Lukaku;Napoli;A;6;14,1
+Vlahovic;Juventus;A;5,7;15,6
+Pedro;Lazio;A;5,7;7,7
+Sanabria;Torino;A;5,4;8,7
+Dia;Lazio;A;5,4;14,5
+Colombo;Empoli;A;5,3;8
+Dybala;Roma;A;5,3;18,4
+Piccoli;Cagliari;A;5,3;8,4
+Mota;Monza;A;5,2;9
+Djuric;Monza;A;5,1;9,1
+Raspadori;Napoli;A;5;9,4
+Kean;Fiorentina;A;4,8;14,3
+Gonzalez N.;Juventus;A;4,8;12,8
+Thuram;Inter;A;4,7;19,3
+Cambiaghi;Bologna;A;4,7;9,4
+Simeone;Napoli;A;4,5;8,3
+Cancellieri;Parma;A;4,5;8,5
+Soule';Roma;A;4,5;13,1
+Retegui;Atalanta;A;4,4;21,4
+Osimhen;Napoli;A;4,2;24,2
+Lucca;Udinese;A;4,2;13,4
+Abraham;Milan;A;4,2;11,7
+Caprari;Monza;A;4,2;10,1
+Krstovic;Lecce;A;4,2;12,8
+Belotti;Como;A;4,2;10,8
+Kouame';Fiorentina;A;4,2;10
+Zapata D.;Torino;A;4,2;14,4
+Arnautovic;Inter;A;4;15
+Thauvin;Udinese;A;4;12,8
+Jovic;Milan;A;3,9;12,3
+Banda;Lecce;A;3,9;9,5
+Shomurodov;Roma;A;3,8;11
+Nzola;Fiorentina;A;3,8;13,6
+Castellanos;Lazio;A;3,8;14,3
+Yildiz;Juventus;A;3,7;12,8
+Ngonge;Napoli;A;3,7;11,7
+Beltran L.;Fiorentina;A;3,6;12,2
+Isaksen;Lazio;A;3,6;11
+Petagna;Monza;A;3,3;10,5
+Milik;Juventus;A;3,3;12
+Luvumbo;Cagliari;A;3,3;11,4
+Almqvist;Parma;A;3,2;9,6
+Kvaratskhelia;Napoli;A;3,2;15,7
+Karamoh;Torino;A;3,2;10,1
+Caputo;Empoli;A;3,1;11,6
+Success;Udinese;A;3;9,7
+Pellegri;Empoli;A;2,9;10,5
+Noslin;Lazio;A;2,7;11,8
+Ekuban;Genoa;A;2,7;10,8
+Castro S.;Bologna;A;2,6;12,1
+Gytkjaer;Venezia;A;2,6;9,4
+Rebic;Lecce;A;2,6;10,2
+Correa;Inter;A;2,5;10,7
+Pierotti;Lecce;A;2,5;10
+Pavoletti;Cagliari;A;2,5;11
+Okafor;Milan;A;2,4;11,1
+Odgaard;Bologna;A;2,3;11,3
+Bonny;Parma;A;2,2;10,8
+Adams C.;Torino;A;2,2;11,6
+De Ketelaere;Atalanta;A;2,2;11,8
+Leao;Milan;A;2,1;11,6
+Dovbyk;Roma;A;2,1;11,7
+Scamacca;Atalanta;A;2,1;14
+Cheddira;Napoli;A;2,1;10,8
+Mosquera;Verona;A;2;9,5
+Vitinha O.;Genoa;A;2;9,4
+Chiesa;Juventus;A;2;11,3
+Cutrone;Como;A;2;11
+Sanchez;Udinese;A;2;9,1
+Esposito Se.;Empoli;A;2;10,7
+Solbakken;Empoli;A;1,8;7,6
+Lapadula;Cagliari;A;1,8;8,2
+Sarr A.;Verona;A;1,8;8,4
+Davis K.;Udinese;A;1,8;9,1
+Dallinga;Bologna;A;1,7;8,3
+Bravo;Udinese;A;1,6;7,5
+Rocha Livramento;Verona;A;1,5;6,7
+Taremi;Inter;A;1,4;6,7
+Gudmundsson A.;Fiorentina;A;1,4;8,6
+Dominguez B.;Bologna;A;1,4;7,9
+Tengstedt;Verona;A;1,4;8,2
+Mbangula;Juventus;A;1,3;7,7
+Ekhator;Genoa;A;1,3;6,4
+Pohjanpalo;Venezia;A;1,2;7,4
+Mihaila;Parma;A;1,1;5,2
+Morata;Milan;A;1;6,6
+Brenner;Udinese;A;0,9;5
+Ekong;Empoli;A;0,9;4,6
+Cerri;Como;A;0,9;4,5
+Gabrielloni;Como;A;0,8;4,8
+Camarda;Milan;A;0,7;3,7
+Toure' E.;Atalanta;A;0,6;3,8
+Raimondo;Venezia;A;0,6;3,1
+Shpendi S.;Empoli;A;0,6;3,1
+Mutandwa;Cagliari;A;0,6;3,6
+Charpentier;Parma;A;0,6;3,6
+Benedyczak;Parma;A;0,5;2,7
+Ankeye;Genoa;A;0,5;2,8
+Burnete;Lecce;A;0,3;1,4
+Pierini;Venezia;A;0,2;0,9
+Cruz;Verona;A;0,2;1,1
+Joao Costa;Roma;A;0,2;0,9
+Tavsan;Verona;A;0,2;0,9
+Jasim;Como;A;0,1;0,6
+Pizarro;Udinese;A;0,1;0,6
+Kowalski;Parma;A;0,1;0,3
+Partipilo;Parma;A;0;0
+Gioacchini;Como;A;0;0

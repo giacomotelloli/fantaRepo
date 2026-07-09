@@ -2,54 +2,54 @@ Nome,Ruolo,Squadra,Valore_Atteso,Varianza
 Sommer,P,Inter,3,20
 Di Gregorio,P,Juventus,5,16
 Meret,P,Napoli,5,25
-Maignan,P,Milan,3,25
-Svilar,P,Roma,1,14
-Skorupski,P,Bologna,5,30
-Milinkovic-Savic V.,P,Torino,5,20
-Carnesecchi,P,Atalanta,3,30
-Provedel,P,Lazio,5,12
-Terracciano,P,Fiorentina,4,23
-Gollini,P,Genoa,1,11
-De Gea,P,Fiorentina,0,0
-Falcone,P,Lecce,5,18
+Maignan,P,Milan,4,25
+Svilar,P,Roma,3,14
+Skorupski,P,Bologna,4,30
+Milinkovic-Savic V.,P,Torino,5,25
+Carnesecchi,P,Atalanta,4,30
+Provedel,P,Lazio,4,12
+Terracciano,P,Fiorentina,3,23
+Gollini,P,Genoa,1,12
+De Gea,P,Fiorentina,2,49
+Falcone,P,Lecce,5,30
 Scuffet,P,Cagliari,2,11
 Audero,P,Como,2,28
 Turati,P,Monza,2,20
-Montipo',P,Verona,5,16
+Montipo',P,Verona,4,20
 Okoye,P,Udinese,2,12
-Joronen,P,Venezia,0,12
-Vasquez D.,P,Empoli,0,9
-Suzuki,P,Parma,0,8
+Joronen,P,Venezia,0,16
+Vasquez D.,P,Empoli,1,18
+Suzuki,P,Parma,2,14
 Musso,P,Atalanta,2,12
-Reina,P,Como,0,6
+Reina,P,Como,0,9
 Pizzignacco,P,Monza,0,11
 Radunovic,P,Cagliari,0,11
 Sportiello,P,Milan,1,12
-Leali,P,Genoa,0,9
+Leali,P,Genoa,2,20
 Donnarumma An.,P,Torino,0,0
 Perin,P,Juventus,1,23
 Sommariva,P,Genoa,0,9
 Perilli,P,Verona,0,11
-Padelli,P,Udinese,0,0
+Padelli,P,Udinese,0,11
 Perisan,P,Empoli,0,12
 Di Gennaro,P,Inter,0,11
 Pinsoglio,P,Juventus,0,11
 Plizzari,P,Venezia,0,0
 Cragno,P,Monza,0,5
-Silvestri,P,Udinese,3,12
+Silvestri,P,Udinese,2,12
 Rossi F.,P,Atalanta,0,11
 Fruchtl,P,Lecce,0,0
-Ravaglia F.,P,Bologna,0,28
+Ravaglia F.,P,Bologna,1,28
 Vigorito,P,Como,0,0
 Contini,P,Napoli,0,9
-Rui Patricio,P,Atalanta,4,25
+Rui Patricio,P,Atalanta,3,25
 Brancolini,P,Empoli,0,0
 Caprile,P,Napoli,2,30
 Berardi A.,P,Verona,0,0
-Ciocci,P,Cagliari,0,0
+Ciocci,P,Cagliari,0,9
 Martinez Jo.,P,Inter,2,20
 Boer,P,Roma,0,0
-Paleari,P,Torino,0,0
+Paleari,P,Torino,0,3
 Rinaldi,P,Parma,0,0
 Ryan,P,Roma,0,0
 Bertinato,P,Venezia,0,0
@@ -57,531 +57,531 @@ Bagnolini,P,Bologna,0,9
 Sorrentino A.,P,Monza,0,8
 Martinelli T.,P,Fiorentina,0,5
 Popa,P,Torino,0,0
-Stankovic F.,P,Venezia,0,0
+Stankovic F.,P,Venezia,1,20
 Christensen O.,P,Fiorentina,0,6
 Furlanetto,P,Lazio,0,0
 Mandas,P,Lazio,1,12
 Nava,P,Milan,0,5
 Samooja,P,Lecce,0,0
-Sherri,P,Cagliari,0,0
+Sherri,P,Cagliari,0,9
 Chiorra,P,Empoli,0,0
-Chichizola,P,Parma,0,0
+Chichizola,P,Parma,0,1
 Corvi,P,Parma,0,0
 Grandi,P,Venezia,0,0
 Torriani,P,Milan,0,0
 Marin Re.,P,Roma,0,0
-Sava,P,Udinese,0,0
+Sava,P,Udinese,1,11
 Dimarco,D,Inter,6,49
-Hernandez T.,D,Milan,5,28
+Hernandez T.,D,Milan,5,33
 Di Lorenzo,D,Napoli,6,28
-Bastoni,D,Inter,5,25
+Bastoni,D,Inter,5,33
 Buongiorno,D,Napoli,5,25
-Bremer,D,Juventus,6,28
-Dumfries,D,Inter,5,28
-Gosens,D,Fiorentina,3,25
+Bremer,D,Juventus,4,28
+Dumfries,D,Inter,5,33
+Gosens,D,Fiorentina,4,25
 Pavard,D,Inter,2,14
 Spinazzola,D,Napoli,4,25
-Danilo,D,Juventus,5,25
-Tomori,D,Milan,5,25
-Bellanova,D,Atalanta,4,25
+Danilo,D,Juventus,4,25
+Tomori,D,Milan,4,25
+Bellanova,D,Atalanta,5,25
 Ruggeri,D,Atalanta,4,16
 Mancini,D,Roma,6,28
 Rrahmani,D,Napoli,5,25
-Emerson Royal,D,Milan,0,6
-Pavlovic,D,Milan,0,23
+Emerson Royal,D,Milan,1,11
+Pavlovic,D,Milan,1,25
 Cambiaso,D,Juventus,5,25
 Acerbi,D,Inter,5,25
-Zappacosta,D,Atalanta,4,28
+Zappacosta,D,Atalanta,5,28
 Darmian,D,Inter,5,25
-Angelino,D,Roma,1,14
-Hermoso,D,Roma,0,0
-Martinez Quarta,D,Fiorentina,5,25
-Kossounou,D,Atalanta,0,0
-Coco,D,Torino,0,25
+Angelino,D,Roma,3,25
+Hermoso,D,Roma,0,11
+Martinez Quarta,D,Fiorentina,3,25
+Kossounou,D,Atalanta,1,11
+Coco,D,Torino,2,25
 Luperto,D,Cagliari,6,28
 Romagnoli,D,Lazio,5,25
-Sergi Roberto,D,Como,0,9
-N'Dicka,D,Roma,2,14
-Vasquez,D,Genoa,5,25
-Baschirotto,D,Lecce,6,25
+Sergi Roberto,D,Como,1,14
+N'Dicka,D,Roma,3,14
+Vasquez,D,Genoa,5,28
+Baschirotto,D,Lecce,6,30
 Bijol,D,Udinese,5,25
 Carlos Augusto,D,Inter,6,33
-Dodo',D,Fiorentina,3,25
+Dodo',D,Fiorentina,4,25
 Biraghi,D,Fiorentina,5,28
 Varane,D,Como,0,0
-Kolasinac,D,Atalanta,2,23
-Mina,D,Cagliari,2,25
-Miranda J.,D,Bologna,0,9
+Kolasinac,D,Atalanta,3,23
+Mina,D,Cagliari,3,25
+Miranda J.,D,Bologna,2,23
 Ismajli,D,Empoli,4,12
 Parisi,D,Fiorentina,4,25
-Casale,D,Bologna,4,25
+Casale,D,Bologna,3,25
 Pongracic,D,Fiorentina,3,12
-Perez N.,D,Udinese,5,25
+Perez N.,D,Udinese,4,25
 Holm,D,Bologna,3,25
 Gatti,D,Juventus,4,25
-Gigot,D,Lazio,0,0
-Hien,D,Atalanta,4,12
+Gigot,D,Lazio,1,23
+Hien,D,Atalanta,4,14
 Beukema,D,Bologna,3,25
 Dossena,D,Como,3,25
-Tchatchoua,D,Verona,0,25
-Masina,D,Torino,3,23
-De Vrij,D,Inter,4,25
-Pezzella Giu.,D,Empoli,3,12
-Djimsiti,D,Atalanta,5,14
+Tchatchoua,D,Verona,2,25
+Masina,D,Torino,3,25
+De Vrij,D,Inter,4,28
+Pezzella Giu.,D,Empoli,4,14
+Djimsiti,D,Atalanta,5,25
 Sabelli,D,Genoa,3,14
 Bani,D,Genoa,2,25
-Smalling,D,Roma,3,25
-Ranieri L.,D,Fiorentina,3,23
-Kyriakopoulos,D,Monza,4,23
-Maripan,D,Torino,0,0
+Smalling,D,Roma,2,25
+Ranieri L.,D,Fiorentina,4,28
+Kyriakopoulos,D,Monza,4,33
+Maripan,D,Torino,1,25
 Mari',D,Monza,5,25
-Erlic,D,Bologna,4,18
-Vojvoda,D,Torino,5,14
+Erlic,D,Bologna,3,18
+Vojvoda,D,Torino,4,23
 Godfrey,D,Atalanta,0,9
-Moreno Alb.,D,Como,0,9
-Scalvini,D,Atalanta,5,28
-Tavares N.,D,Lazio,0,23
-Olivera,D,Napoli,4,25
-Valeri,D,Parma,4,25
-Cabal,D,Juventus,3,12
+Moreno Alb.,D,Como,1,12
+Scalvini,D,Atalanta,4,28
+Tavares N.,D,Lazio,1,23
+Olivera,D,Napoli,5,25
+Valeri,D,Parma,5,25
+Cabal,D,Juventus,2,12
 Lucumi',D,Bologna,5,14
 Ehizibue,D,Udinese,4,25
-Posch,D,Bologna,5,28
+Posch,D,Bologna,4,28
 Dorgu,D,Lecce,3,28
-Marin R.,D,Napoli,0,0
-Sosa B.,D,Torino,0,9
+Marin R.,D,Napoli,0,9
+Sosa B.,D,Torino,1,11
 Izzo,D,Monza,4,25
 Calabria,D,Milan,4,23
-Pereira P.,D,Monza,2,16
-Hateboer,D,Atalanta,3,23
-Palomino,D,Cagliari,2,11
+Pereira P.,D,Monza,3,23
+Hateboer,D,Atalanta,2,23
+Palomino,D,Cagliari,2,28
 Marusic,D,Lazio,5,25
 Lazzari,D,Lazio,4,14
-Zortea,D,Cagliari,3,25
-Candela,D,Venezia,0,9
-Zappa,D,Cagliari,3,25
+Zortea,D,Cagliari,4,28
+Candela,D,Venezia,1,11
+Zappa,D,Cagliari,4,46
 Zanoli,D,Genoa,4,25
-Guilbert,D,Lecce,0,11
-Viti,D,Empoli,1,25
-Gendrey,D,Lecce,6,25
-Schuurs,D,Torino,3,18
-Pedersen,D,Torino,2,14
+Guilbert,D,Lecce,2,12
+Viti,D,Empoli,2,25
+Gendrey,D,Lecce,4,25
+Schuurs,D,Torino,2,18
+Pedersen,D,Torino,3,14
 Giannetti L.,D,Udinese,1,25
-Frese,D,Verona,0,9
-Circati,D,Parma,0,9
-Van Der Brempt,D,Como,0,11
-Rugani,D,Juventus,2,25
-Zampano,D,Venezia,0,11
-Martin,D,Genoa,2,14
+Frese,D,Verona,1,9
+Circati,D,Parma,0,11
+Van Der Brempt,D,Como,1,16
+Rugani,D,Juventus,1,25
+Zampano,D,Venezia,1,23
+Martin,D,Genoa,3,16
 Lazaro,D,Torino,5,20
-Augello,D,Cagliari,5,25
+Augello,D,Cagliari,6,25
 Dawidowicz,D,Verona,4,14
 Gallo,D,Lecce,5,16
 Carboni A.,D,Monza,2,20
-Caldirola,D,Monza,5,25
-Bradaric,D,Verona,5,16
+Caldirola,D,Monza,4,25
+Bradaric,D,Verona,5,25
 Daniliuc,D,Verona,3,12
 Kamara H.,D,Udinese,3,25
-De Winter,D,Genoa,3,12
-Coppola D.,D,Verona,3,25
-Birindelli,D,Monza,5,14
+De Winter,D,Genoa,3,25
+Coppola D.,D,Verona,4,25
+Birindelli,D,Monza,4,25
 Kayode,D,Fiorentina,2,25
 Vogliacco,D,Genoa,2,25
-Delprato,D,Parma,0,9
-Idzes,D,Venezia,0,12
-Sverko,D,Venezia,0,9
-Abdulhamid,D,Roma,0,0
+Delprato,D,Parma,2,30
+Idzes,D,Venezia,2,23
+Sverko,D,Venezia,1,23
+Abdulhamid,D,Roma,0,11
 Juan Jesus,D,Napoli,3,25
 Patric,D,Lazio,3,25
-Toloi,D,Atalanta,4,25
-Cuadrado,D,Atalanta,1,14
-Lykogiannis,D,Bologna,4,25
-Kabasele,D,Udinese,1,20
+Toloi,D,Atalanta,3,25
+Cuadrado,D,Atalanta,2,14
+Lykogiannis,D,Bologna,3,25
+Kabasele,D,Udinese,2,25
 Walukiewicz,D,Torino,3,11
-Celik,D,Roma,3,16
+Celik,D,Roma,4,16
 Bakker,D,Atalanta,1,25
 Osorio,D,Parma,0,8
 Di Pardo,D,Cagliari,1,9
-Stojanovic,D,Empoli,2,12
+Stojanovic,D,Empoli,1,12
 Mazzocchi,D,Napoli,4,25
-Svoboda,D,Venezia,0,11
-Gila,D,Lazio,2,12
-Bisseck,D,Inter,1,25
+Svoboda,D,Venezia,1,16
+Gila,D,Lazio,3,25
+Bisseck,D,Inter,2,25
 Azzi,D,Cagliari,2,11
 Ferreira J.,D,Udinese,2,16
 Natan,D,Napoli,1,11
-Kristensen T.,D,Udinese,2,16
-Gaspar K.,D,Lecce,0,18
-Coulibaly W.,D,Parma,0,11
-Savona,D,Juventus,0,25
-Moreno M.,D,Fiorentina,0,0
-Kempf,D,Como,0,9
-Hysaj,D,Lazio,4,25
+Kristensen T.,D,Udinese,3,25
+Gaspar K.,D,Lecce,1,18
+Coulibaly W.,D,Parma,1,12
+Savona,D,Juventus,1,25
+Moreno M.,D,Fiorentina,0,9
+Kempf,D,Como,2,11
+Hysaj,D,Lazio,3,25
 D'Ambrosio,D,Monza,2,11
-Ceccherini,D,Verona,2,25
-Magnani,D,Verona,4,14
-Gabbia,D,Milan,2,25
-Kalulu,D,Juventus,3,25
-Balogh,D,Parma,0,11
-Altare,D,Venezia,0,11
-Ebuehi,D,Empoli,3,23
-Cacace,D,Empoli,3,16
-Ebosele,D,Udinese,4,14
-Toure' I.s.,D,Udinese,0,0
+Ceccherini,D,Verona,1,25
+Magnani,D,Verona,4,18
+Gabbia,D,Milan,3,25
+Kalulu,D,Juventus,4,28
+Balogh,D,Parma,1,12
+Altare,D,Venezia,1,11
+Ebuehi,D,Empoli,2,23
+Cacace,D,Empoli,4,25
+Ebosele,D,Udinese,2,14
+Toure' I.s.,D,Udinese,1,25
 Thiaw,D,Milan,3,12
-Zemura,D,Udinese,2,25
+Zemura,D,Udinese,3,25
 Wieteska,D,Cagliari,1,14
 Iovine,D,Como,0,9
-Norton-Cuffy,D,Genoa,0,0
-Palacios T.,D,Inter,0,0
-Jean,D,Lecce,0,9
-Schingtienne,D,Venezia,0,0
-Barba,D,Como,0,8
-Mario Rui,D,Napoli,3,16
-Goldaniga,D,Como,1,11
-De Silvestri,D,Bologna,2,25
+Norton-Cuffy,D,Genoa,1,11
+Palacios T.,D,Inter,0,9
+Jean,D,Lecce,1,11
+Schingtienne,D,Venezia,1,11
+Barba,D,Como,0,11
+Mario Rui,D,Napoli,2,16
+Goldaniga,D,Como,2,20
+De Silvestri,D,Bologna,3,25
 Faraoni,D,Verona,3,23
 Bonifazi,D,Lecce,1,11
-Pellegrini Lu.,D,Lazio,2,20
+Pellegrini Lu.,D,Lazio,3,20
 Bettella,D,Monza,0,9
-Sala M.,D,Como,0,5
+Sala M.,D,Como,0,9
 Kumbulla,D,Roma,1,12
-Valenti,D,Parma,0,0
+Valenti,D,Parma,1,25
 Sambia,D,Empoli,3,33
-Carboni F.,D,Venezia,0,11
+Carboni F.,D,Venezia,1,11
 Hatzidiakos,D,Cagliari,1,11
-Comuzzo,D,Fiorentina,1,9
-Goglichidze,D,Empoli,0,11
-Dahl,D,Roma,0,0
+Comuzzo,D,Fiorentina,2,25
+Goglichidze,D,Empoli,2,14
+Dahl,D,Roma,0,9
 Esteves G.,D,Udinese,0,0
 Sagrado,D,Venezia,0,8
-Pelmard,D,Lecce,0,0
-Dembele' A.,D,Torino,0,9
-Leoni,D,Parma,0,0
-De Sciglio,D,Empoli,1,11
+Pelmard,D,Lecce,0,9
+Dembele' A.,D,Torino,1,25
+Leoni,D,Parma,1,23
+De Sciglio,D,Empoli,2,20
 Di Chiara,D,Parma,0,0
 Cassandro,D,Como,0,9
 Djalo',D,Juventus,0,9
-Haps,D,Venezia,1,14
-Obert,D,Cagliari,1,9
-Terracciano F.,D,Milan,2,14
-Ebosse,D,Udinese,2,9
+Haps,D,Venezia,2,33
+Obert,D,Cagliari,2,25
+Terracciano F.,D,Milan,2,23
+Ebosse,D,Udinese,1,9
 Abankwah,D,Udinese,0,11
-Matturro,D,Genoa,0,9
-Okou,D,Verona,0,0
-Corazza,D,Bologna,1,9
+Matturro,D,Genoa,1,9
+Okou,D,Verona,0,9
+Corazza,D,Bologna,0,9
 Sazonov,D,Empoli,1,11
 Ilic M.,D,Bologna,0,0
 Dellavalle,D,Torino,0,9
-Ghilardi,D,Verona,0,0
+Ghilardi,D,Verona,1,11
 Veroli,D,Cagliari,0,0
 Kovacik,D,Como,0,0
 Sangare' B.,D,Roma,0,0
 Lucchesi,D,Venezia,0,0
-Marcandalli,D,Genoa,0,0
+Marcandalli,D,Genoa,1,11
 Rouhi,D,Juventus,0,9
-Marianucci,D,Empoli,0,0
-Palestra,D,Atalanta,0,9
-Pulisic,C,Milan,4,46
+Marianucci,D,Empoli,1,11
+Palestra,D,Atalanta,1,11
+Pulisic,C,Milan,5,49
 Calhanoglu,C,Inter,6,49
 Koopmeiners,C,Juventus,6,95
 Zaccagni,C,Lazio,6,33
 Politano,C,Napoli,6,42
 Barella,C,Inter,6,36
-Colpani,C,Fiorentina,6,49
+Colpani,C,Fiorentina,5,49
 Pellegrini Lo.,C,Roma,5,33
 Orsolini,C,Bologna,6,77
-Man,C,Parma,0,25
-Neres,C,Napoli,0,16
-Douglas Luiz,C,Juventus,0,9
-Frattesi,C,Inter,6,33
+Man,C,Parma,2,28
+Neres,C,Napoli,2,28
+Douglas Luiz,C,Juventus,1,9
+Frattesi,C,Inter,6,46
 Loftus-Cheek,C,Milan,3,42
 Ferguson,C,Bologna,5,25
-McTominay,C,Napoli,0,0
+McTominay,C,Napoli,2,49
 Samardzic,C,Atalanta,6,30
 Mkhitaryan,C,Inter,6,60
-Ederson D.s.,C,Atalanta,6,25
+Ederson D.s.,C,Atalanta,6,28
 Pasalic,C,Atalanta,6,25
 Vlasic,C,Torino,6,33
 Fabbian,C,Bologna,3,33
-Bernabe',C,Parma,0,12
-Harroui,C,Verona,4,25
+Bernabe',C,Parma,1,25
+Harroui,C,Verona,3,25
 Suslov,C,Verona,3,33
-Zaniolo,C,Atalanta,1,25
-Strefezza,C,Como,5,25
-Da Cunha,C,Como,0,9
-Reijnders,C,Milan,3,28
+Zaniolo,C,Atalanta,2,25
+Strefezza,C,Como,5,30
+Da Cunha,C,Como,2,25
+Reijnders,C,Milan,4,49
 Lazovic,C,Verona,5,49
-Pessina,C,Monza,6,30
+Pessina,C,Monza,5,30
 Zambo Anguissa,C,Napoli,6,49
-Malinovskyi,C,Genoa,4,28
-Frendrup,C,Genoa,3,33
-Conceicao,C,Juventus,0,8
-Zielinski,C,Inter,5,28
+Malinovskyi,C,Genoa,3,28
+Frendrup,C,Genoa,4,33
+Conceicao,C,Juventus,2,25
+Zielinski,C,Inter,5,46
 Cristante,C,Roma,6,42
-Freuler,C,Bologna,3,23
-Fagioli,C,Juventus,3,25
-Chukwueze,C,Milan,2,25
-Maldini,C,Monza,3,28
-Messias,C,Genoa,4,25
-Thuram K.,C,Juventus,0,11
-Ndoye,C,Bologna,3,25
-Aebischer,C,Bologna,5,25
+Freuler,C,Bologna,4,23
+Fagioli,C,Juventus,4,25
+Chukwueze,C,Milan,3,25
+Maldini,C,Monza,4,46
+Messias,C,Genoa,3,25
+Thuram K.,C,Juventus,2,49
+Ndoye,C,Bologna,4,49
+Aebischer,C,Bologna,4,25
 Lovric,C,Udinese,6,33
-Le Fee,C,Roma,0,9
-Locatelli,C,Juventus,5,23
-Guendouzi,C,Lazio,3,28
-Lobotka,C,Napoli,6,9
+Le Fee,C,Roma,0,11
+Locatelli,C,Juventus,6,28
+Guendouzi,C,Lazio,4,28
+Lobotka,C,Napoli,6,28
 Zurkowski,C,Empoli,2,77
 Castrovilli,C,Lazio,2,33
 Gyasi,C,Empoli,5,25
-Ilic,C,Torino,5,25
+Ilic,C,Torino,4,25
 Ricci S.,C,Torino,5,25
 Baldanzi,C,Roma,5,25
-Oristanio,C,Venezia,2,28
-Tete Morente,C,Lecce,0,9
+Oristanio,C,Venezia,3,28
+Tete Morente,C,Lecce,2,30
 Verdi,C,Como,2,49
-Duncan,C,Venezia,5,30
-Sottil,C,Fiorentina,3,42
-Gaetano,C,Cagliari,2,25
+Duncan,C,Venezia,4,30
+Sottil,C,Fiorentina,4,42
+Gaetano,C,Cagliari,3,33
 Amrabat,C,Fiorentina,2,16
-Kone' M.,C,Roma,0,9
+Kone' M.,C,Roma,2,23
 Tchaouna,C,Lazio,3,28
-Richardson,C,Fiorentina,0,9
-De Roon,C,Atalanta,5,25
+Richardson,C,Fiorentina,1,23
+De Roon,C,Atalanta,6,28
 Badelj,C,Genoa,3,25
 Vecino,C,Lazio,5,25
-El Shaarawy,C,Roma,5,25
+El Shaarawy,C,Roma,5,42
 Mandragora,C,Fiorentina,5,30
-Mazzitelli,C,Como,3,49
-Bennacer,C,Milan,4,30
+Mazzitelli,C,Como,2,49
+Bennacer,C,Milan,3,30
 Duda,C,Verona,4,33
 Rovella,C,Lazio,4,25
-Fofana Y.,C,Milan,0,8
-Brescianini,C,Atalanta,3,49
-McKennie,C,Juventus,0,9
-Gilmour,C,Napoli,0,0
-Sohm,C,Parma,0,11
-Oudin,C,Lecce,5,46
-Payero,C,Udinese,2,25
+Fofana Y.,C,Milan,2,25
+Brescianini,C,Atalanta,4,49
+McKennie,C,Juventus,2,25
+Gilmour,C,Napoli,1,14
+Sohm,C,Parma,2,42
+Oudin,C,Lecce,4,46
+Payero,C,Udinese,3,25
 Marchwinski,C,Lecce,0,9
-Ekkelenkamp,C,Udinese,0,9
-Paz N.,C,Como,0,11
-Paredes,C,Roma,5,25
-Sensi,C,Monza,3,25
+Ekkelenkamp,C,Udinese,2,46
+Paz N.,C,Como,2,30
+Paredes,C,Roma,4,28
+Sensi,C,Monza,2,25
 Ikone',C,Fiorentina,5,33
-Weah,C,Juventus,2,25
-Tameze,C,Torino,5,23
+Weah,C,Juventus,3,33
+Tameze,C,Torino,4,23
 Marin,C,Cagliari,5,30
 Tessmann,C,Venezia,0,0
-Busio,C,Venezia,0,0
-Adli,C,Fiorentina,2,25
-Fazzini,C,Empoli,4,23
+Busio,C,Venezia,2,25
+Adli,C,Fiorentina,3,33
+Fazzini,C,Empoli,4,28
 Iling Junior,C,Bologna,2,25
 Folorunsho,C,Napoli,3,33
 Ramadani,C,Lecce,3,25
-Karlsson,C,Bologna,0,8
-Dele-Bashiru,C,Lazio,0,12
-Karlstrom,C,Udinese,0,11
-Keita M.,C,Parma,0,0
-Viola,C,Cagliari,2,25
-Gagliardini,C,Monza,4,25
+Karlsson,C,Bologna,1,23
+Dele-Bashiru,C,Lazio,1,25
+Karlstrom,C,Udinese,2,14
+Keita M.,C,Parma,2,11
+Viola,C,Cagliari,3,25
+Gagliardini,C,Monza,3,25
 Kastanos,C,Verona,4,25
-Barak,C,Fiorentina,4,33
+Barak,C,Fiorentina,3,33
 Valoti,C,Monza,1,9
-Thorsby,C,Genoa,2,33
-Hernani,C,Parma,0,0
-Henderson L.,C,Empoli,2,12
-Musah,C,Milan,2,14
-Bove,C,Fiorentina,4,25
-Coulibaly L.,C,Lecce,5,25
+Thorsby,C,Genoa,3,33
+Hernani,C,Parma,1,28
+Henderson L.,C,Empoli,3,14
+Musah,C,Milan,3,14
+Bove,C,Fiorentina,3,36
+Coulibaly L.,C,Lecce,5,28
 Asllani,C,Inter,4,25
-Bondo,C,Monza,2,23
-Perrone,C,Como,0,9
-Forson O.,C,Monza,0,0
-Felici,C,Cagliari,0,9
-Fadera,C,Como,0,8
-Deiola,C,Cagliari,2,25
-Linetty,C,Torino,5,25
+Bondo,C,Monza,3,23
+Perrone,C,Como,1,14
+Forson O.,C,Monza,0,9
+Felici,C,Cagliari,1,16
+Fadera,C,Como,2,25
+Deiola,C,Cagliari,3,25
+Linetty,C,Torino,4,25
 Saelemaekers,C,Roma,5,33
-Estevez,C,Parma,0,9
+Estevez,C,Parma,1,11
 Zalewski,C,Roma,4,25
-Urbanski,C,Bologna,2,12
+Urbanski,C,Bologna,2,25
 Maleh,C,Empoli,4,14
-Ciurria,C,Monza,5,28
-Ellertsson,C,Venezia,1,14
+Ciurria,C,Monza,4,28
+Ellertsson,C,Venezia,3,25
 Rafia,C,Lecce,2,23
 Prati,C,Cagliari,2,25
-Serdar,C,Verona,2,14
-Pierret,C,Lecce,0,11
+Serdar,C,Verona,3,25
+Pierret,C,Lecce,2,11
 Andersen M.k.,C,Venezia,0,23
-Grassi,C,Empoli,4,14
-Cataldi,C,Fiorentina,4,25
+Grassi,C,Empoli,4,25
+Cataldi,C,Fiorentina,4,49
 Baselli,C,Como,0,9
 Haas,C,Empoli,2,25
-Nicolussi Caviglia,C,Venezia,2,16
-Kostic,C,Juventus,5,25
-Adopo,C,Cagliari,1,14
-Bjarkason,C,Venezia,0,0
-Miretti,C,Genoa,4,25
-Vignato S.,C,Monza,1,23
-Alidou,C,Verona,0,8
+Nicolussi Caviglia,C,Venezia,3,25
+Kostic,C,Juventus,4,25
+Adopo,C,Cagliari,2,23
+Bjarkason,C,Venezia,0,9
+Miretti,C,Genoa,4,42
+Vignato S.,C,Monza,2,23
+Alidou,C,Verona,0,9
 Moro N.,C,Bologna,4,28
-Gineitis,C,Torino,1,11
-Zarraga,C,Udinese,1,25
+Gineitis,C,Torino,2,25
+Zarraga,C,Udinese,2,25
 El Azzouzi,C,Bologna,1,33
-Makoumbou,C,Cagliari,2,23
-Cajuste,C,Napoli,2,12
-Braunoder,C,Como,0,8
-Engelhardt,C,Como,0,5
-Rui Modesto,C,Udinese,0,0
-Yeboah J.,C,Venezia,0,0
-Machin,C,Monza,3,16
+Makoumbou,C,Cagliari,3,23
+Cajuste,C,Napoli,1,12
+Braunoder,C,Como,0,9
+Engelhardt,C,Como,1,25
+Rui Modesto,C,Udinese,1,16
+Yeboah J.,C,Venezia,2,25
+Machin,C,Monza,2,16
 Jankto,C,Cagliari,1,25
 Cyprien,C,Parma,0,9
-Bianco,C,Monza,1,11
-Pisilli,C,Roma,0,9
-Belahyane,C,Verona,0,11
+Bianco,C,Monza,2,25
+Pisilli,C,Roma,2,33
+Belahyane,C,Verona,2,16
 Dani Silva,C,Verona,1,9
 Mitrovic S.,C,Verona,1,11
-Doumbia I.,C,Venezia,0,9
-Anjorin,C,Empoli,0,0
+Doumbia I.,C,Venezia,1,11
+Anjorin,C,Empoli,1,28
 Jajalo,C,Venezia,0,9
 Akpa Akpro,C,Lazio,3,25
-Pobega,C,Bologna,2,25
-Camara D.,C,Parma,0,9
+Pobega,C,Bologna,3,25
+Camara D.,C,Parma,1,11
 Crnigoj,C,Venezia,1,9
-Kone B.,C,Como,0,0
-Bohinen,C,Genoa,3,11
+Kone B.,C,Como,0,9
+Bohinen,C,Genoa,2,11
 Listkowski,C,Lecce,0,9
-Zerbin,C,Napoli,2,14
+Zerbin,C,Napoli,3,23
 Degli Innocenti,C,Empoli,0,9
 BERISHA M.,C,Lecce,0,0
-Sulemana I.,C,Atalanta,3,25
+Sulemana I.,C,Atalanta,2,25
 Abildgaard,C,Como,1,9
 Belardinelli,C,Empoli,0,0
 Lella,C,Venezia,0,9
 Kaba,C,Lecce,2,11
-Zeroli,C,Milan,0,9
-Buchanan T.,C,Inter,0,0
+Zeroli,C,Milan,1,11
+Buchanan T.,C,Inter,0,9
 Bellemo,C,Como,0,0
-Adzic,C,Juventus,0,0
-Liberali,C,Milan,0,0
+Adzic,C,Juventus,0,9
+Liberali,C,Milan,0,9
 Cassa,C,Atalanta,0,9
 Byar,C,Bologna,0,0
 Manzoni,C,Atalanta,0,9
 Vos,C,Milan,0,0
 Kouda,C,Parma,0,0
 Hasa,C,Lecce,0,0
-Atta,C,Udinese,0,0
-Martinez L.,A,Inter,8,110
+Atta,C,Udinese,2,25
+Martinez L.,A,Inter,7,110
 Vlahovic,A,Juventus,6,53
-Lukaku,A,Napoli,5,56
-Thuram,A,Inter,4,49
-Osimhen,A,Napoli,6,77
-Dybala,A,Roma,6,72
-Dovbyk,A,Roma,0,8
+Lukaku,A,Napoli,6,56
+Thuram,A,Inter,5,72
+Osimhen,A,Napoli,4,77
+Dybala,A,Roma,5,72
+Dovbyk,A,Roma,2,33
 Kvaratskhelia,A,Napoli,3,56
-Scamacca,A,Atalanta,3,56
+Scamacca,A,Atalanta,2,56
 Lookman,A,Atalanta,6,60
-Morata,A,Milan,0,20
-Zapata D.,A,Torino,6,46
-Leao,A,Milan,0,25
-Gudmundsson A.,A,Fiorentina,0,0
+Morata,A,Milan,1,25
+Zapata D.,A,Torino,4,46
+Leao,A,Milan,2,46
+Gudmundsson A.,A,Fiorentina,1,46
 Gonzalez N.,A,Juventus,5,49
-Castellanos,A,Lazio,3,42
-Retegui,A,Atalanta,3,46
-Kean,A,Fiorentina,4,46
-De Ketelaere,A,Atalanta,0,11
-Dallinga,A,Bologna,0,9
-Chiesa,A,Juventus,3,28
-Soule',A,Roma,4,46
+Castellanos,A,Lazio,4,46
+Retegui,A,Atalanta,4,110
+Kean,A,Fiorentina,5,72
+De Ketelaere,A,Atalanta,2,49
+Dallinga,A,Bologna,2,25
+Chiesa,A,Juventus,2,28
+Soule',A,Roma,5,46
 Pinamonti,A,Genoa,6,46
-Krstovic,A,Lecce,3,25
-Belotti,A,Como,5,46
+Krstovic,A,Lecce,4,46
+Belotti,A,Como,4,46
 Dia,A,Lazio,5,77
-Yildiz,A,Juventus,2,28
+Yildiz,A,Juventus,4,49
 Sanchez,A,Udinese,2,33
-Pohjanpalo,A,Venezia,0,8
-Noslin,A,Lazio,2,33
-Taremi,A,Inter,0,14
-Adams C.,A,Torino,0,33
+Pohjanpalo,A,Venezia,1,46
+Noslin,A,Lazio,3,33
+Taremi,A,Inter,1,20
+Adams C.,A,Torino,2,46
 Piccoli,A,Cagliari,5,25
-Lucca,A,Udinese,3,46
+Lucca,A,Udinese,4,46
 Abraham,A,Milan,4,25
 Colombo,A,Empoli,5,46
-Tengstedt,A,Verona,0,20
+Tengstedt,A,Verona,1,33
 Luvumbo,A,Cagliari,3,25
 Djuric,A,Monza,5,46
-Vitinha O.,A,Genoa,1,28
-Okafor,A,Milan,3,25
-Isaksen,A,Lazio,3,30
-Milik,A,Juventus,5,25
-Simeone,A,Napoli,4,28
-Thauvin,A,Udinese,4,36
+Vitinha O.,A,Genoa,2,33
+Okafor,A,Milan,2,25
+Isaksen,A,Lazio,4,30
+Milik,A,Juventus,3,25
+Simeone,A,Napoli,5,28
+Thauvin,A,Udinese,4,49
 Cambiaghi,A,Bologna,5,25
 Toure' E.,A,Atalanta,1,25
-Sanabria,A,Torino,6,33
-Odgaard,A,Bologna,1,25
+Sanabria,A,Torino,5,33
+Odgaard,A,Bologna,2,25
 Raspadori,A,Napoli,5,25
 Almqvist,A,Parma,3,28
-Beltran L.,A,Fiorentina,3,25
-Mosquera,A,Verona,0,46
-Bonny,A,Parma,0,25
+Beltran L.,A,Fiorentina,4,33
+Mosquera,A,Verona,2,46
+Bonny,A,Parma,2,28
 Caprari,A,Monza,4,42
-Cutrone,A,Como,0,25
-Jovic,A,Milan,5,30
+Cutrone,A,Como,2,46
+Jovic,A,Milan,4,30
 Ekuban,A,Genoa,3,28
-Mota,A,Monza,5,36
-Banda,A,Lecce,5,25
+Mota,A,Monza,5,46
+Banda,A,Lecce,4,25
 Ngonge,A,Napoli,4,33
 Brenner,A,Udinese,1,23
-Benedyczak,A,Parma,0,0
+Benedyczak,A,Parma,0,9
 Lapadula,A,Cagliari,2,25
-Arnautovic,A,Inter,5,46
-Mihaila,A,Parma,0,11
-Cheddira,A,Napoli,3,46
-Castro S.,A,Bologna,1,25
-Nzola,A,Fiorentina,5,49
-Cancellieri,A,Parma,5,33
-Davis K.,A,Udinese,1,23
-Caputo,A,Empoli,5,49
-Esposito Se.,A,Empoli,0,11
+Arnautovic,A,Inter,4,46
+Mihaila,A,Parma,1,14
+Cheddira,A,Napoli,2,46
+Castro S.,A,Bologna,3,33
+Nzola,A,Fiorentina,4,49
+Cancellieri,A,Parma,4,33
+Davis K.,A,Udinese,2,36
+Caputo,A,Empoli,3,49
+Esposito Se.,A,Empoli,2,49
 Shomurodov,A,Roma,4,46
-Gytkjaer,A,Venezia,2,25
-Rocha Livramento,A,Verona,0,25
-Mbangula,A,Juventus,0,30
-Dominguez B.,A,Bologna,0,0
-Rebic,A,Lecce,2,46
-Petagna,A,Monza,4,28
+Gytkjaer,A,Venezia,3,25
+Rocha Livramento,A,Verona,1,25
+Mbangula,A,Juventus,1,30
+Dominguez B.,A,Bologna,1,46
+Rebic,A,Lecce,3,46
+Petagna,A,Monza,3,28
 Pierini,A,Venezia,0,9
 Kouame',A,Fiorentina,4,33
-Sarr A.,A,Verona,0,0
-Pierotti,A,Lecce,1,16
+Sarr A.,A,Verona,2,25
+Pierotti,A,Lecce,2,49
 Tavsan,A,Verona,0,9
-Bravo,A,Udinese,0,8
+Bravo,A,Udinese,2,25
 Pavoletti,A,Cagliari,2,60
 Pellegri,A,Empoli,3,25
-Success,A,Udinese,4,25
-Solbakken,A,Empoli,1,25
+Success,A,Udinese,3,25
+Solbakken,A,Empoli,2,25
 Shpendi S.,A,Empoli,1,9
 Cerri,A,Como,1,25
-Correa,A,Inter,2,25
-Pedro,A,Lazio,6,33
-Raimondo,A,Venezia,0,9
-Pizarro,A,Udinese,0,0
-Gabrielloni,A,Como,0,9
+Correa,A,Inter,2,46
+Pedro,A,Lazio,6,49
+Raimondo,A,Venezia,1,9
+Pizarro,A,Udinese,0,9
+Gabrielloni,A,Como,1,33
 Partipilo,A,Parma,0,0
-Charpentier,A,Parma,0,8
+Charpentier,A,Parma,1,25
 Karamoh,A,Torino,3,25
-Ekong,A,Empoli,0,9
+Ekong,A,Empoli,1,9
 Burnete,A,Lecce,0,9
 Cruz,A,Verona,0,9
-Camarda,A,Milan,0,9
-Ankeye,A,Genoa,0,9
-Mutandwa,A,Cagliari,0,25
+Camarda,A,Milan,1,11
+Ankeye,A,Genoa,1,9
+Mutandwa,A,Cagliari,1,25
 Joao Costa,A,Roma,0,9
-Jasim,A,Como,0,0
+Jasim,A,Como,0,9
 Gioacchini,A,Como,0,0
-Ekhator,A,Genoa,0,9
+Ekhator,A,Genoa,1,23
 Kowalski,A,Parma,0,9

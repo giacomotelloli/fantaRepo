@@ -24,7 +24,7 @@ dfFile = pd.read_excel("C:\\Users\\tellg\\Documents\\Progetti\\fantaRepo-main\\S
 
 sheet="Tutti"
 giornateCamp=38
-stagioni=[Stagione("2022-23",38),Stagione("2023-24",38),Stagione("2024-25",3)]
+stagioni=[Stagione("2022-23",38),Stagione("2023-24",38),Stagione("2024-25",38),Stagione("2025-26",2)]
 
 giornateTot=0
 giornateTot=sum([s.giornateTrascorse for s in stagioni])

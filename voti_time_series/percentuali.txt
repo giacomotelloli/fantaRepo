@@ -1,0 +1,38 @@
+Attacco = 0,5
+Centro = 0,2 
+Dif = 0,2
+Porta = 0,08
+
+PORTA
+leali 
+audero
+okoye
+
+DIFESA
+mina
+valle
+martin
+cambiaso
+marusic
+di lorenzo
+luperto
+carlos augusto
+
+CENTROCAMPO
+politano
+casadei
+barella
+lobotka
+Ederson Ds
+samardzic
+Dele Bashiru
+baldanzi
+
+ATTACCO
+Martinez L 
+Piccoli
+Pinamonti
+Sanabria
+Cambiaghi
+Adams
+

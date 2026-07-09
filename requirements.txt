@@ -1,6 +1,20 @@
-selenium
-tqdm
+streamlit
+plotly
 pandas
 numpy
-requests
 openpyxl
+requests
+beautifulsoup4
+lxml
+selenium
+tqdm
+python-dotenv
+scipy
+scikit-learn
+
+# --- Solo per il retraining delle reti neurali (sezione Dati e Training) ---
+# Le previsioni Serie A e il listone NON richiedono TensorFlow (usano NumPy).
+# Installare solo per training/generazione predizioni voti (Python 3.10):
+# tensorflow-cpu==2.20.*
+# tensorflow-probability==0.25.*
+# tf-keras

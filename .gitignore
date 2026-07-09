@@ -1,3 +1,9 @@
 2022-23/
 2021-22/
 .venv
+.env
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/asta/*.json
+tmp/

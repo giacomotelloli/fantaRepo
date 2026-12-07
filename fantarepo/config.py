@@ -24,6 +24,7 @@ OUT_DIR = DATA_DIR / "outputs"               # predizioni finali
 SAVES_DIR = DATA_DIR / "saves"               # pesi delle reti neurali e scaler
 CONFIG_DIR = DATA_DIR / "config"             # name_fix.txt, affine_players.txt
 AUCTION_DIR = DATA_DIR / "asta"              # stato dell'asta live
+FOOTBALL_DATA_DIR = DATA_DIR / "football_data"  # risultati, tiri e quote (football-data.co.uk)
 
 QUOTAZIONI_FILE = FANTACALCIO_DIR / "Quotazioni_Fantacalcio.xlsx"
 CALENDAR_FILE = FANTACALCIO_DIR / "seriea_calendar.xlsx"
@@ -35,8 +36,23 @@ VOTI_ARCHIVE_DIR = ROOT
 
 # --- Stagioni -------------------------------------------------------------
 
-# Stagione corrente, nel formato usato dai file voti di Fantacalcio.it
-CURRENT_SEASON = os.getenv("CURRENT_SEASON", "2025-26")
+def _auto_current_season() -> str:
+    """Stagione in corso nel formato di Fantacalcio.it: 'AAAA-AA' (anno d'inizio
+    + anno di fine a 2 cifre, es. 2026-27).
+
+    La stagione calcistica va da agosto a maggio: da luglio in poi (mercato,
+    quotazioni, preparazione dell'asta) conta già l'anno nuovo. Viene quindi
+    ricavata dalla data corrente, così non va aggiornata a mano ogni anno.
+    """
+    from datetime import date
+    today = date.today()
+    start = today.year if today.month >= 7 else today.year - 1
+    return f"{start}-{str(start + 1)[2:]}"
+
+
+# Un valore esplicito in CURRENT_SEASON (ambiente o .env) ha la precedenza:
+# comodo per lavorare su una stagione passata. Altrimenti si calcola dalla data.
+CURRENT_SEASON = os.getenv("CURRENT_SEASON") or _auto_current_season()
 
 # Stagioni storiche (cartelle nel repo) usate per media/varianza dei fantavoti.
 # giornate: quante giornate della stagione considerare (38 = completa).
@@ -80,5 +96,6 @@ FANTAVOTE_WEIGHTS = {
 def ensure_dirs() -> None:
     """Crea le cartelle dati se non esistono."""
     for d in (DATA_DIR, FANTACALCIO_DIR, FBREF_DIR, MID_DIR, OUT_DIR,
-              SAVES_DIR, CONFIG_DIR, AUCTION_DIR, FANTACALCIO_DIR / "voti"):
+              SAVES_DIR, CONFIG_DIR, AUCTION_DIR, FOOTBALL_DATA_DIR,
+              FANTACALCIO_DIR / "voti"):
         d.mkdir(parents=True, exist_ok=True)

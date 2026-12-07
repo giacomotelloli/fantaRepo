@@ -1,0 +1,18 @@
+# Sorgente dati del pannello: il database dello zoo, con l'utente di sola lettura.
+apiVersion: 1
+datasources:
+  - name: Forecast Zoo
+    uid: forecast-zoo
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: db:5432
+    user: zoo_reader
+    isDefault: true
+    editable: false
+    jsonData:
+      database: forecast_zoo
+      sslmode: disable
+      timescaledb: true
+      postgresVersion: 1700
+    secureJsonData:
+      password: $ZOO_READER_PASSWORD

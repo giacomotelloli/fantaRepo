@@ -1,0 +1,540 @@
+{
+  "uid": "forecast-zoo",
+  "title": "Forecast Zoo",
+  "tags": [
+    "forecast-zoo"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "5m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "partita",
+        "label": "Partita",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "forecast-zoo"
+        },
+        "refresh": 1,
+        "query": "SELECT home || ' - ' || away || ' (G' || coalesce(round::text, '?') || ')' AS __text, event_id AS __value FROM zoo.event WHERE entity = 'match' AND (starts_at IS NULL OR starts_at > now() - interval '30 days') ORDER BY starts_at NULLS LAST",
+        "definition": "partite recenti e prossime",
+        "sort": 0,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Ultima esecuzione riuscita",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT extract(epoch FROM max(finished_at)) * 1000 AS ultima FROM zoo.run WHERE command = 'run' AND status = 'ok'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Ultimo 'run' finito senza errori"
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Errori negli ultimi 7 giorni",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT count(*) AS errori FROM zoo.run WHERE status = 'errore' AND started_at > now() - interval '7 days'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": ""
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Previsioni registrate",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT count(*) AS previsioni FROM zoo.forecast"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": ""
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Partite valutate dal vivo",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT count(DISTINCT event_id) AS partite FROM zoo.score WHERE live"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Partite con una previsione registrata prima del fischio e un esito"
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Prossime partite: ultima previsione 1/X/2",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "WITH open AS (\n  SELECT e.* FROM zoo.event e\n  WHERE e.entity = 'match'\n    AND NOT EXISTS (SELECT 1 FROM zoo.outcome o WHERE o.event_id = e.event_id)\n    AND (e.starts_at IS NULL OR e.starts_at > now() - interval '2 days')\n), last AS (\n  SELECT DISTINCT ON (f.event_id, f.forecaster_id, f.outcome) f.event_id, f.forecaster_id, f.outcome, f.value\n  FROM zoo.forecast f JOIN open USING (event_id)\n  WHERE f.signal_id = 'match_1x2'\n  ORDER BY f.event_id, f.forecaster_id, f.outcome, f.issued_at DESC\n)\nSELECT o.round AS \"G\", o.starts_at AS \"inizio\", o.home || ' - ' || o.away AS \"partita\",\n  max(l.value) FILTER (WHERE l.forecaster_id = 'dixon_coles' AND l.outcome = '1') AS \"DC 1\",\n  max(l.value) FILTER (WHERE l.forecaster_id = 'dixon_coles' AND l.outcome = 'X') AS \"DC X\",\n  max(l.value) FILTER (WHERE l.forecaster_id = 'dixon_coles' AND l.outcome = '2') AS \"DC 2\",\n  max(l.value) FILTER (WHERE l.forecaster_id = 'market_pre' AND l.outcome = '1') AS \"Quote 1\",\n  max(l.value) FILTER (WHERE l.forecaster_id = 'market_pre' AND l.outcome = 'X') AS \"Quote X\",\n  max(l.value) FILTER (WHERE l.forecaster_id = 'market_pre' AND l.outcome = '2') AS \"Quote 2\"\nFROM open o LEFT JOIN last l USING (event_id)\nGROUP BY o.event_id, o.round, o.starts_at, o.home, o.away\nORDER BY o.starts_at NULLS LAST, 3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(DC|Quote) .*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Probabilità nel tempo: $partita",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT issued_at AS \"time\", value, forecaster_id || ' ' || outcome AS metric\nFROM zoo.forecast\nWHERE event_id = '$partita' AND signal_id = 'match_1x2' AND forecaster_id <> 'climatology'\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": {
+            "lineInterpolation": "stepAfter",
+            "showPoints": "always",
+            "pointSize": 5
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "timeFrom": "30d",
+      "description": "Come cambia la previsione 1/X/2 della partita scelta in alto"
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Classifica dei previsori (tutte le partite valutate)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "WITH s AS (\n  SELECT l.signal_id, l.forecaster_id, sum(l.n) AS n, sum(l.n * l.mean) / sum(l.n) AS score,\n         coalesce(sum(l.n) FILTER (WHERE l.live), 0) AS n_live\n  FROM zoo.leaderboard l JOIN zoo.signal g USING (signal_id)\n  WHERE l.metric = g.metric\n  GROUP BY l.signal_id, l.forecaster_id\n)\nSELECT s.signal_id AS \"segnale\", s.forecaster_id AS \"previsore\", s.n AS \"partite\",\n       s.n_live AS \"dal vivo\", s.score AS \"punteggio\", 1 - s.score / c.score AS \"skill\"\nFROM s LEFT JOIN s c ON c.signal_id = s.signal_id AND c.forecaster_id = 'climatology'\nORDER BY 1, 5"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 4
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "skill"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {},
+      "description": "Punteggio: metrica principale del segnale, più basso = meglio. Skill: rispetto alla climatologia. Il confronto alla pari, sulle stesse partite, è in 'zoo.sh stato' e nel JSON del sito."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "RPS 1/X/2 mese per mese (più basso = meglio)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT month AS \"time\", sum(n * mean) / sum(n) AS value, forecaster_id AS metric\nFROM zoo.score_monthly\nWHERE signal_id = 'match_1x2' AND metric = 'rps'\nGROUP BY month, forecaster_id\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 3,
+          "custom": {
+            "lineInterpolation": "linear",
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {},
+      "timeFrom": "8y"
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Ultime esecuzioni della pipeline",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "forecast-zoo"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "forecast-zoo"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT started_at AS \"inizio\", command AS \"comando\", status AS \"esito\",\n       round(extract(epoch FROM finished_at - started_at)) AS \"secondi\",\n       details::text AS \"dettagli\", left(error, 300) AS \"errore\"\nFROM zoo.run ORDER BY started_at DESC LIMIT 30"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "esito"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ok": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "errore": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "in corso": {
+                        "color": "blue",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    }
+  ]
+}

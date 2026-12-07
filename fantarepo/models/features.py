@@ -1,7 +1,24 @@
 """Liste delle feature usate per i dataset giocatore-partita e per le reti.
 
-Copiate fedelmente dai notebook 4 e 6 di fantabeto: NON modificare l'ordine,
-perché i pesi salvati delle reti neurali dipendono dall'ordine delle colonne.
+Copiate dai notebook 4 e 6 di fantabeto. NON modificare l'ordine senza
+riallenare: i pesi salvati delle reti dipendono dall'ordine delle colonne.
+
+Aggiornamento 2026: FBref ha progressivamente smesso di fornire le statistiche
+avanzate della Serie A. Prima xG, contrasti aerei e azioni progressive
+(colonne sparite dalle tabelle); poi interi blocchi sono arrivati con le celle
+VUOTE — passing, possession e keeper avanzato — che lo scraper converte in
+zeri. Feature sempre a zero non solo non informano: creano un disallineamento,
+perche' le stagioni storiche gia' su disco le contengono valorizzate mentre la
+stagione nuova no, e la rete finirebbe per allenarsi su valori veri e prevedere
+con zeri.
+
+Sono quindi rimaste solo le feature che i dati attuali sanno ancora fornire.
+Dopo ogni potatura i dataset vanno rigenerati (player_match.rebuild_all_databases)
+e le reti riallenate da zero: cambia il numero di colonne in ingresso.
+
+Restano vive: presenze/minuti, gol, assist, cartellini, tiri in porta, cross,
+intercetti, falli, media e deviazione del voto, piu' i dati di squadra di base
+(possesso, gol per 90, portiere: gol subiti/parate/clean sheet).
 """
 
 _TEAM_FEATURES = [
@@ -9,62 +26,28 @@ _TEAM_FEATURES = [
     "team_goals_assists_per90",
     "team_goals_pens_per90",
     "team_goals_assists_pens_per90",
-    "team_xg_per90",
     "team_gk_goals_against_per90",
     "team_gk_save_pct",
     "team_gk_clean_sheets_pct",
-    "team_passes_pct",
-    "team_passes_pct_medium",
-    "team_passes_pct_long",
-    "team_sca_per90",
-    "team_gca_per90",
-    "team_aerials_won_pct",
     "vs_team_possession",
     "vs_team_goals_per90",
     "vs_team_assists_per90",
-    "vs_team_xg_per90",
     "vs_team_gk_save_pct",
     "vs_team_gk_clean_sheets_pct",
-    "vs_team_gk_pct_passes_launched",
-    "vs_team_gk_crosses_stopped_pct",
     "vs_team_shots_on_target_per90",
-    "vs_team_passes_pct",
-    "vs_team_passes_pct_short",
-    "vs_team_passes_pct_medium",
-    "vs_team_passes_pct_long",
-    "vs_team_sca_per90",
-    "vs_team_gca_per90",
-    "vs_team_aerials_won_pct",
     "opp_team_possession",
     "opp_team_goals_assists_per90",
     "opp_team_goals_pens_per90",
     "opp_team_goals_assists_pens_per90",
-    "opp_team_xg_per90",
     "opp_team_gk_goals_against_per90",
     "opp_team_gk_save_pct",
     "opp_team_gk_clean_sheets_pct",
-    "opp_team_passes_pct",
-    "opp_team_passes_pct_medium",
-    "opp_team_passes_pct_long",
-    "opp_team_sca_per90",
-    "opp_team_gca_per90",
-    "opp_team_aerials_won_pct",
     "opp_vs_team_possession",
     "opp_vs_team_goals_per90",
     "opp_vs_team_assists_per90",
-    "opp_vs_team_xg_per90",
     "opp_vs_team_gk_save_pct",
     "opp_vs_team_gk_clean_sheets_pct",
-    "opp_vs_team_gk_pct_passes_launched",
-    "opp_vs_team_gk_crosses_stopped_pct",
     "opp_vs_team_shots_on_target_per90",
-    "opp_vs_team_passes_pct",
-    "opp_vs_team_passes_pct_short",
-    "opp_vs_team_passes_pct_medium",
-    "opp_vs_team_passes_pct_long",
-    "opp_vs_team_sca_per90",
-    "opp_vs_team_gca_per90",
-    "opp_vs_team_aerials_won_pct",
 ]
 
 # --- Giocatori di movimento -------------------------------------------------
@@ -77,8 +60,6 @@ features_abs = ([
     "shots_on_target_pct",
     "goals_per_shot",
     "goals_per_shot_on_target",
-    "passes_pct",
-    "aerials_won_pct",
 ] + _TEAM_FEATURES + [
     "vote_avg",
     "vote_std",
@@ -89,50 +70,16 @@ features_rel = [
     "assists",
     "cards_yellow",
     "cards_red",
-    "xg",
-    "npxg",
     "shots_on_target",
-    "passes_completed",
-    "passes_into_final_third",
-    "passes_into_penalty_area",
-    "progressive_passes",
-    "passes_live",
-    "passes_dead",
-    "through_balls",
-    "passes_switches",
     "crosses",
-    "corner_kicks",
-    "blocks",
-    "blocked_shots",
-    "blocked_passes",
     "interceptions",
-    "clearances",
-    "errors",
-    "touches",
-    "touches_def_pen_area",
-    "touches_def_3rd",
-    "touches_mid_3rd",
-    "touches_att_3rd",
-    "touches_att_pen_area",
-    "touches_live_ball",
-    "passes_received",
-    "miscontrols",
-    "dispossessed",
     "fouls",
     "fouled",
-    "aerials_won",
-    "aerials_lost",
-    "carries",
-    "progressive_carries",
-    "carries_into_final_third",
-    "carries_into_penalty_area",
 ]
 
 features_rel_gamecorr = [
     "goals",
     "assists",
-    "xg",
-    "npxg",
     "cards_yellow",
     "cards_red",
 ]
@@ -146,15 +93,6 @@ features_abs_gk = ([
     "gk_goals_against_per90",
     "gk_save_pct",
     "gk_clean_sheets_pct",
-    "gk_psxg_net_per90",
-    "gk_passes_pct_launched",
-    "gk_pct_passes_launched",
-    "gk_passes_length_avg",
-    "gk_pct_goal_kicks_launched",
-    "gk_goal_kick_length_avg",
-    "gk_crosses_stopped_pct",
-    "gk_def_actions_outside_pen_area_per90",
-    "gk_avg_distance_def_actions",
 ] + _TEAM_FEATURES + [
     "vote_avg",
     "vote_std",
@@ -185,17 +123,4 @@ features_rel_gk_dataset = [
 features_rel_gk_predict = [
     "gk_shots_on_target_against",
     "gk_saves",
-    "gk_free_kick_goals_against",
-    "gk_corner_kick_goals_against",
-    "gk_own_goals_against",
-    "gk_psxg",
-    "gk_psnpxg_per_shot_on_target_against",
-    "gk_psxg_net",
-    "gk_passes_completed_launched",
-    "gk_passes_launched",
-    "gk_passes",
-    "gk_passes_throws",
-    "gk_goal_kicks",
-    "gk_crosses",
-    "gk_crosses_stopped",
 ]

@@ -1,0 +1,77 @@
+# Forecast Zoo sul server: database, pipeline pianificata, pannello di controllo.
+# Si comanda con  bash zoo.sh <comando>  da questa cartella (vedi zoo.sh).
+#
+#   db       TimescaleDB, raggiungibile solo dal server (127.0.0.1:5433)
+#   zoo      la pipeline: all'avvio e agli orari di ZOO_ORARI esegue run e pubblica
+#   grafana  pannello di controllo sulla rete di casa: http://domus:3000
+#
+# Limiti di memoria pensati per un server da 3 GB condiviso con altri servizi.
+name: forecast-zoo
+
+services:
+  db:
+    image: timescale/timescaledb:latest-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zoo
+      POSTGRES_PASSWORD: ${ZOO_DB_PASSWORD:?manca ZOO_DB_PASSWORD in deploy/.env}
+      POSTGRES_DB: forecast_zoo
+      ZOO_READER_PASSWORD: ${ZOO_READER_PASSWORD:?manca ZOO_READER_PASSWORD in deploy/.env}
+      TIMESCALEDB_TELEMETRY: "off"
+      TS_TUNE_MEMORY: 512MB
+      TS_TUNE_NUM_CPUS: "2"
+    volumes:
+      - zoo_db:/var/lib/postgresql/data
+      - ./db-init/10-reader.sh:/docker-entrypoint-initdb.d/10-reader.sh:ro
+    ports:
+      - "127.0.0.1:5433:5432"
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zoo -d forecast_zoo"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  zoo:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: forecast-zoo:latest
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      ZOO_DB_URL: postgresql://zoo:${ZOO_DB_PASSWORD}@db:5432/forecast_zoo
+    user: "${ZOO_UID:-1000}:${ZOO_GID:-1000}"
+    volumes:
+      - ../data:/app/data
+    mem_limit: 1536m
+
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?manca GRAFANA_ADMIN_PASSWORD in deploy/.env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/forecast-zoo.json
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: Europe/Rome
+      ZOO_READER_PASSWORD: ${ZOO_READER_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    mem_limit: 256m
+
+volumes:
+  zoo_db:
+  grafana_data:

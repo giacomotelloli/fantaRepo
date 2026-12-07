@@ -72,11 +72,21 @@ class MatchOutcomeModel:
         goals_for_90 = td["team_goals"] / games
         goals_against_90 = td["vs_team_goals"] / games
 
-        xg_for_90 = td["team_xg_per90"]
-        xg_against_90 = td["vs_team_xg_per90"]
+        # Dalla stagione 2025-26 FBref non fornisce piu' l'xG: se le colonne non
+        # ci sono si usano i soli gol (equivale a XG_WEIGHT = 0). Il modello
+        # resta valido, solo un po' piu' rumoroso, perche' l'xG serviva a
+        # smorzare la casualita' dei gol su poche partite.
+        self.uses_xg = ("team_xg_per90" in td.columns
+                        and "vs_team_xg_per90" in td.columns)
 
-        attack_score = XG_WEIGHT * xg_for_90 + (1 - XG_WEIGHT) * goals_for_90
-        defense_score = XG_WEIGHT * xg_against_90 + (1 - XG_WEIGHT) * goals_against_90
+        if self.uses_xg:
+            attack_score = (XG_WEIGHT * td["team_xg_per90"]
+                            + (1 - XG_WEIGHT) * goals_for_90)
+            defense_score = (XG_WEIGHT * td["vs_team_xg_per90"]
+                             + (1 - XG_WEIGHT) * goals_against_90)
+        else:
+            attack_score = goals_for_90
+            defense_score = goals_against_90
 
         league_avg = float(attack_score.mean())
 

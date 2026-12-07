@@ -308,9 +308,16 @@ def rework_players_stats(prev_season_dirs: Optional[list] = None,
                                            + (1 - weight) * mean_players_stats)
             log(f"{p} {weight:.3f}")
 
+    # `players` è indicizzato per nome reale (players_stats letto con index_col=3).
+    # Il file va salvato con lo STESSO layout di players_stats.xlsx
+    # (col: Unnamed, id, r, name, team, ...), così VotePredictor lo rilegge con
+    # index_col=3 ottenendo i nomi reali. Il vecchio codice reimpostava l'indice
+    # sulla colonna intera spuria 'Unnamed: 0' e la chiamava 'name', producendo
+    # nomi interi 0,1,2... che poi non combaciavano col listone.
     players_out = players.copy()
-    players_out = players_out.set_index(players_out.columns[0])
-    players_out.insert(2, "name", players_out.index)
+    players_out = players_out.loc[:, ~players_out.columns.astype(str).str.startswith("Unnamed")]
+    players_out.insert(2, "name", players_out.index)  # 'name' = nomi reali
+    players_out = players_out.reset_index(drop=True)
     players_out.to_excel(out_path)
     log(f"Salvato {out_path}")
     return players

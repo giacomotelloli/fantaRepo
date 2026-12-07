@@ -58,5 +58,106 @@ def scrape_probables(log: Callable = print) -> pd.DataFrame:
     return probables
 
 
+# --------------------------------------------------------------------------
+# Versione completa: una riga per giocatore citato, con squadra e partita.
+#
+# Serve al registro delle previsioni (models/registro_1x2.py), che ne archivia
+# una copia datata a ogni esecuzione. Le probabili cambiano fino al fischio e
+# nessuno ne conserva lo storico: senza un archivio fatto in proprio non si
+# potrà mai misurare quanto valgono per prevedere le partite.
+# --------------------------------------------------------------------------
+
+PROBABILI_URL = "https://www.fantacalcio.it/probabili-formazioni-serie-a"
+MESI = {"gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6,
+        "luglio": 7, "agosto": 8, "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12}
+COLONNE = ["giornata", "match_id", "casa", "ospite", "calcio_inizio", "aggiornata",
+           "squadra", "lato", "giocatore", "ruolo", "stato", "percentuale", "nota"]
+
+
+def fetch_probabili_html() -> str:
+    r = requests.get(PROBABILI_URL, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+    r.raise_for_status()
+    return r.text
+
+
+def _txt(el) -> str:
+    return " ".join(el.get_text(" ", strip=True).split()) if el is not None else ""
+
+
+def _kickoff(text: str, season_start: int):
+    """'venerdì 06 novembre, 20:45' -> Timestamp con fuso Europe/Rome.
+    L'anno si ricava dalla stagione: da luglio a dicembre è l'anno d'inizio."""
+    import re
+    m = re.search(r"(\d{1,2})\s+([a-zà]+),?\s+(\d{1,2}):(\d{2})", text.lower())
+    if not m or m.group(2) not in MESI:
+        return pd.NaT
+    month = MESI[m.group(2)]
+    year = season_start if month >= 7 else season_start + 1
+    return pd.Timestamp(year=year, month=month, day=int(m.group(1)),
+                        hour=int(m.group(3)), minute=int(m.group(4)), tz="Europe/Rome")
+
+
+def _names(section, k):
+    """Nomi nel k-esimo blocco (0 = casa, 1 = ospite) di una sezione."""
+    if section is None:
+        return []
+    blocks = section.find_all("div", class_="content", recursive=False)
+    if k >= len(blocks):
+        return []
+    out = []
+    for li in blocks[k].find_all("li"):
+        a = li.find("a", class_="player-name")
+        if a is None:
+            continue
+        nota = li.find("p", class_="description")
+        out.append((_txt(a), _txt(nota) or None))
+    return out
+
+
+def parse_probabili(html: str, season: str = None) -> pd.DataFrame:
+    """Tutte le partite della pagina: titolari e panchina con la percentuale di
+    impiego, squalificati, diffidati, infortunati (con la nota sul rientro)."""
+    season = season or config.CURRENT_SEASON
+    start = int(season[:4])
+    soup = BeautifulSoup(html, "lxml")
+    rows = []
+    for item in soup.find_all("li", class_="match-item"):
+        cards = item.find_all(class_="team-card")
+        if len(cards) != 2:
+            continue
+        mw = item.find(class_="matchweek")
+        info = item.find("div", class_="match-info")
+        upd = item.find(class_="last-update")
+        teams = [_txt(c.find(class_="team-name")) for c in cards]
+        base = {
+            "giornata": int(_txt(mw)) if _txt(mw).isdigit() else None,
+            "match_id": item.get("data-match-id"),
+            "casa": teams[0], "ospite": teams[1],
+            "calcio_inizio": _kickoff(_txt(info.find(class_="match-date")) if info else "", start),
+            "aggiornata": pd.to_datetime(_txt(upd.find(class_="date")) if upd else None,
+                                         format="%d/%m/%Y - %H:%M", errors="coerce"),
+        }
+        for k, (card, lato) in enumerate(zip(cards, ("casa", "ospite"))):
+            for lista, stato in (("starters", "titolare"), ("reserves", "panchina")):
+                ul = card.find("ul", class_=lista)
+                if ul is None:
+                    continue
+                for li in ul.find_all("li", class_="player-item"):
+                    bar = li.find("div", class_="progress-bar")
+                    role = li.find("span", class_="role")
+                    rows.append({**base, "squadra": teams[k], "lato": lato,
+                                 "giocatore": _txt(li.find("a", class_="player-name")),
+                                 "ruolo": (role.get("data-value") or "").upper() if role else None,
+                                 "stato": stato,
+                                 "percentuale": float(bar["aria-valuenow"]) if bar and bar.get("aria-valuenow") else None,
+                                 "nota": None})
+            for sezione, stato in (("suspendeds", "squalificato"), ("cautioneds", "diffidato"),
+                                   ("injureds", "infortunato")):
+                for nome, nota in _names(item.find("section", class_=sezione), k):
+                    rows.append({**base, "squadra": teams[k], "lato": lato, "giocatore": nome,
+                                 "ruolo": None, "stato": stato, "percentuale": None, "nota": nota})
+    return pd.DataFrame(rows, columns=COLONNE)
+
+
 if __name__ == "__main__":
     scrape_probables()

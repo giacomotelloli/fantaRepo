@@ -128,6 +128,106 @@ class _RunningRatings:
                 "lambda_home": lam_home, "lambda_away": lam_away}
 
 
+class FormModel:
+    """Previsioni 1/X/2 con rating costruiti dalle partite GIA' GIOCATE.
+
+    A differenza di MatchOutcomeModel, che usa l'aggregato di fine periodo
+    (team_data.xlsx), qui i rating si aggiornano giornata dopo giornata dai
+    risultati reali. Due vantaggi concreti:
+
+    - non dipende dall'xG delle statistiche di squadra (FBref non lo fornisce
+      piu'): legge gol e, se c'e', xG dal file risultati;
+    - una neopromossa ottiene un rating appena gioca, invece di restare senza.
+
+    Modalita':
+      'before' -> per prevedere la giornata k usa solo le giornate 1..k-1
+                  (previsione onesta di una giornata gia' giocata);
+      'all'    -> usa tutte le partite disponibili (giornata futura);
+      'auto'   -> 'before' se il calendario e i risultati sono della stessa
+                  stagione, altrimenti 'all'.
+    """
+
+    def __init__(self, results: pd.DataFrame, params: Optional[BacktestParams] = None):
+        self.params = params or BacktestParams()
+        self.results = results.dropna(subset=["HomeGoals", "AwayGoals"]).copy()
+        # i risultati letti dal calendario non hanno l'xG: si usano i gol
+        for col, goals in (("HomeXG", "HomeGoals"), ("AwayXG", "AwayGoals")):
+            if col not in self.results.columns:
+                self.results[col] = self.results[goals]
+            self.results[col] = pd.to_numeric(
+                self.results[col], errors="coerce").fillna(self.results[goals])
+        self.teams = sorted(set(self.results["Home"]) | set(self.results["Away"]))
+
+    # -- risoluzione nomi (calendario fantacalcio vs nomi FBref) --
+
+    def resolve_team(self, name) -> Optional[str]:
+        if name in self.teams:
+            return name
+        low = str(name).strip().lower()
+        for t in self.teams:
+            if t.lower() == low:
+                return t
+        for t in self.teams:
+            tl = t.lower()
+            if low == tl.split(" ")[-1] or tl == low.split(" ")[-1]:
+                return t
+        for t in self.teams:
+            if low in t.lower() or t.lower() in low:
+                return t
+        return None
+
+    def same_season_as(self, cal_df: pd.DataFrame, min_overlap: int = 19) -> bool:
+        """Il calendario e i risultati riguardano la stessa stagione?
+
+        Si confrontano le squadre: se coincidono quasi tutte e' la stessa
+        annata; se ne cambiano tre (promosse/retrocesse) e' un'altra.
+        """
+        cal_teams = set(cal_df["team1"]) | set(cal_df["team2"])
+        matched = sum(1 for t in cal_teams if self.resolve_team(t) is not None)
+        return matched >= min_overlap
+
+    # -- rating e predizione --
+
+    def ratings_upto(self, matchday: Optional[int] = None):
+        """Rating dalle partite con Wk < matchday (o tutte se None)."""
+        ratings = _RunningRatings(self.params)
+        played = self.results
+        if matchday is not None:
+            played = played[played["Wk"] < matchday]
+        n = 0
+        for _, m in played.sort_values("Wk").iterrows():
+            ratings.update(m)
+            n += 1
+        return ratings, n
+
+    def predict_matchday(self, cal_df: pd.DataFrame, matchday: int,
+                         mode: str = "auto") -> tuple:
+        """(DataFrame previsioni, n_partite_usate, modalita_effettiva)."""
+        if mode == "auto":
+            mode = "before" if self.same_season_as(cal_df) else "all"
+        ratings, n_used = self.ratings_upto(matchday if mode == "before" else None)
+
+        rows = []
+        for _, m in cal_df[cal_df["matchday"] == matchday].iterrows():
+            home = self.resolve_team(m["team1"])
+            away = self.resolve_team(m["team2"])
+            if home is None or away is None:
+                continue
+            p = ratings.predict(home, away)
+            _, _, _, matrix = outcome_probs(p["lambda_home"], p["lambda_away"])
+            best = np.unravel_index(np.argmax(matrix), matrix.shape)
+            probs = {"1": p["p1"], "X": p["px"], "2": p["p2"]}
+            rows.append({
+                "Casa": m["team1"], "Trasferta": m["team2"],
+                "1": p["p1"], "X": p["px"], "2": p["p2"],
+                "Gol attesi casa": round(p["lambda_home"], 2),
+                "Gol attesi trasferta": round(p["lambda_away"], 2),
+                "Risultato più probabile": f"{int(best[0])}-{int(best[1])}",
+                "Esito previsto": max(probs, key=probs.get),
+            })
+        return pd.DataFrame(rows), n_used, mode
+
+
 def run_backtest(results: dict, params: Optional[BacktestParams] = None,
                  log: Callable = print) -> dict:
     """Esegue il backtest walk-forward.
@@ -190,6 +290,11 @@ def run_backtest(results: dict, params: Optional[BacktestParams] = None,
     probs_matrix = detail[["1", "X", "2"]].to_numpy()
     brier = float(np.mean(np.sum((probs_matrix - onehot) ** 2, axis=1)))
 
+    # RPS: come il Brier ma sulle cumulate, quindi rispetta l'ordine 1 < X < 2
+    def _rps(P):
+        return float(np.mean(np.sum((np.cumsum(P, 1)[:, :2] - np.cumsum(onehot, 1)[:, :2]) ** 2, 1) / 2))
+    rps = _rps(probs_matrix)
+
     # baseline
     freq = detail["Esito"].value_counts(normalize=True)
     baseline_acc = float(freq.max())          # sempre l'esito più frequente
@@ -203,6 +308,8 @@ def run_backtest(results: dict, params: Optional[BacktestParams] = None,
         "accuracy": float(accuracy),
         "logloss": float(logloss),
         "brier": brier,
+        "rps": rps,
+        "baseline_rps": _rps(np.tile(base_probs, (n, 1))),
         "baseline_accuracy": baseline_acc,
         "baseline_outcome": str(freq.idxmax()),
         "baseline_logloss": baseline_logloss,
@@ -231,22 +338,43 @@ def run_backtest(results: dict, params: Optional[BacktestParams] = None,
 
 
 def grid_search(results: dict, log: Callable = print) -> pd.DataFrame:
-    """Prova combinazioni di parametri e ritorna le metriche ordinate per log-loss."""
+    """Prova combinazioni di parametri e ritorna le metriche ordinate per log-loss.
+
+    Tutte le combinazioni si valutano sulle STESSE partite, quelle dopo il
+    warm-up più lungo. Altrimenti vincerebbe sempre il warm-up più lungo, solo
+    perché scarta le prime giornate, che sono le più difficili da prevedere.
+
+    Attenzione: parametri scelti e misurati sugli stessi dati danno numeri
+    ottimistici. Il confronto onesto è in models/confronto.py.
+    """
+    warmups = (3, 5, 8)
+    common = max(warmups)
+    # se i file non hanno xG il peso non cambia nulla: si prova un solo valore
+    has_xg = any((df["HomeXG"] != df["HomeGoals"]).any() for df in results.values())
+    xg_weights = (0.0, 0.3, 0.6, 0.9) if has_xg else (0.0,)
     rows = []
-    for xg_w in (0.0, 0.3, 0.6, 0.9):
+    for xg_w in xg_weights:
         for shrink in (3, 6, 10):
-            for warmup in (3, 5, 8):
+            for warmup in warmups:
                 params = BacktestParams(warmup=warmup, xg_weight=xg_w, shrink_games=shrink)
                 try:
                     r = run_backtest(results, params, log=lambda *a: None)
                 except RuntimeError:
                     continue
-                m = r["metrics"]
+                d = r["detail"]
+                d = d[d["Wk"] > common]
+                y = np.zeros((len(d), 3))
+                y[np.arange(len(d)), d["Esito"].map({"1": 0, "X": 1, "2": 2}).to_numpy()] = 1
+                P = d[["1", "X", "2"]].to_numpy()
                 rows.append({"xg_weight": xg_w, "shrink_games": shrink, "warmup": warmup,
-                             "n": m["n"], "accuratezza": m["accuracy"],
-                             "logloss": m["logloss"], "brier": m["brier"]})
+                             "n": len(d), "accuratezza": float(d["Corretto"].mean()),
+                             "logloss": float(-np.log(d["p_esito"].clip(lower=1e-9)).mean()),
+                             "brier": float(np.mean(np.sum((P - y) ** 2, 1))),
+                             "rps": float(np.mean(np.sum((np.cumsum(P, 1)[:, :2]
+                                                          - np.cumsum(y, 1)[:, :2]) ** 2, 1) / 2))})
+                m = rows[-1]
                 log(f"xg={xg_w} shrink={shrink} warmup={warmup}: "
-                    f"acc {m['accuracy']:.3f}, logloss {m['logloss']:.3f}")
+                    f"acc {m['accuratezza']:.3f}, logloss {m['logloss']:.3f}")
     return pd.DataFrame(rows).sort_values("logloss").reset_index(drop=True)
 
 

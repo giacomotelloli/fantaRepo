@@ -11,6 +11,12 @@ tqdm
 python-dotenv
 scipy
 scikit-learn
+html5lib
+pytest
+pyarrow
+
+# --- Forecast Zoo: database delle serie temporali (TimescaleDB/PostgreSQL) ---
+psycopg[binary]>=3.2
 
 # --- Solo per il retraining delle reti neurali (sezione Dati e Training) ---
 # Le previsioni Serie A e il listone NON richiedono TensorFlow (usano NumPy).

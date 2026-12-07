@@ -1,0 +1,18 @@
+# Dipendenze del Forecast Zoo sul server (immagine Docker).
+#
+# Versioni bloccate per la CPU del server (Intel Core 2 Duo E8400, senza SSE4.2):
+# - numpy >= 2.4 richiede x86-64-v2 e non si importa ("NumPy was built with
+#   baseline optimizations (X86_V2)");
+# - pyarrow va in crash scrivendo un parquet (Illegal instruction): al suo posto
+#   fastparquet, che pandas usa da solo quando pyarrow non c'e'.
+# Le altre sono allineate a quelle con cui e' stato misurato tutto sul portatile.
+numpy==2.1.3
+pandas==2.2.3
+scipy==1.15.3
+fastparquet==2026.11.0
+requests
+beautifulsoup4
+lxml
+openpyxl
+python-dotenv
+psycopg[binary]>=3.2

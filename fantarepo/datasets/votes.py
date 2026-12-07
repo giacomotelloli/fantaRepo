@@ -171,12 +171,25 @@ def historical_fantavote_stats(seasons: Optional[dict] = None,
     last_season = max(seasons.keys())
 
     for season, giornate in seasons.items():
-        season_dir = config.VOTI_ARCHIVE_DIR / season
-        if not season_dir.exists():
-            # la stagione corrente potrebbe stare in data/fantacalcio/voti
-            season_dir = config.FANTACALCIO_DIR / "voti"
-
         season_file = season.replace("-", "_")
+
+        # I voti di una stagione possono stare in due posti: la cartella storica
+        # in radice o data/fantacalcio/voti. Prendere la prima che esiste è
+        # sbagliato — la cartella in radice della stagione in corso spesso
+        # contiene solo le prime giornate di un vecchio scaricamento, e leggere
+        # quella significa perdere silenziosamente il resto della stagione.
+        # Si sceglie quindi la più popolata.
+        def _n(d):
+            if not d.exists():
+                return 0
+            return len(list(d.glob(
+                f"Voti_Fantacalcio_Stagione_{season_file}_Giornata_*.xlsx")))
+
+        archive_dir = config.VOTI_ARCHIVE_DIR / season
+        current_dir = config.FANTACALCIO_DIR / "voti"
+        season_dir = current_dir if _n(current_dir) > _n(archive_dir) else archive_dir
+        if not season_dir.exists():
+            season_dir = current_dir
         found = 0
         for matchday in range(1, giornate + 1):
             path = season_dir / f"Voti_Fantacalcio_Stagione_{season_file}_Giornata_{matchday}.xlsx"

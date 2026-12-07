@@ -7,3 +7,9 @@ __pycache__/
 .ipynb_checkpoints/
 data/asta/*.json
 tmp/
+data/football_data/
+data/registro_1x2/
+data/forecast_zoo/spool/
+data/forecast_zoo/cache/
+data/forecast_zoo/log/
+deploy/.env

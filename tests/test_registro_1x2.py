@@ -57,6 +57,14 @@ def test_previsioni_senza_doppioni_e_mai_dopo_il_fischio(tmp_path):
     R2 = reg.registro(tmp_path / "altro")
     tardi = pd.Timestamp("2026-10-04 14:00", tz="UTC")       # 16:00 a Roma
     assert reg.registra_previsioni(R2, P, cal, "2026-27", prob=prob, now=tardi, log=lambda *a: None) == 0
+    # senza probabili (es. pagina bloccata) vale l'orario di football-data
+    fx = pd.DataFrame({"home": ["D", "C"], "away": ["A", "B"],
+                       "kickoff": [pd.Timestamp("2026-10-04 13:00", tz="UTC")] * 2,
+                       "mkt_1": 0.4, "mkt_X": 0.3, "mkt_2": 0.3})
+    P_fx = MatchdayPredictor(matches, fixtures=fx)
+    R3 = reg.registro(tmp_path / "terzo")
+    assert reg.registra_previsioni(R3, P_fx, cal, "2026-27", now=tardi, log=lambda *a: None) == 0
+    assert reg.registra_previsioni(R3, P_fx, cal, "2026-27", now=now, log=lambda *a: None) == 2
 
 
 def test_esito_usa_l_ultima_previsione_prima_del_calcio_d_inizio(tmp_path):

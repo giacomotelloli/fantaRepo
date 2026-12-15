@@ -1,0 +1,898 @@
+% Giocatori come titoli: modello di previsione delle statistiche individuali e
+% gestione dinamica di un portafoglio di scommesse.
+% Compilare con:  latexmk -pdf giocatori_come_titoli.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{icomma}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{tikz}
+\usepackage{pdflscape}
+\usepackage{afterpage}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}
+\theoremstyle{plain}
+\newtheorem{proposizione}{Proposizione}
+\newtheorem{teorema}{Teorema}
+\theoremstyle{remark}
+\newtheorem*{osservazione}{Osservazione}
+
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\U}{\mathcal{U}}
+\newcommand{\1}{\mathbf{1}}
+\DeclareMathOperator{\Poisson}{Poisson}
+\DeclareMathOperator{\GammaD}{Gamma}
+\DeclareMathOperator{\NegBin}{NegBin}
+\DeclareMathOperator{\logit}{logit}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\title{Giocatori come titoli\\[4pt]
+\large Modello di previsione delle statistiche individuali e gestione dinamica\\
+di un portafoglio di scommesse sulla Serie A}
+\author{fantaRepo --- documento di lavoro, versione 2}
+\date{10 dicembre 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ogni giocatore del listone è trattato come un titolo: il suo andamento è la serie delle
+sue statistiche partita per partita. Partendo da un budget iniziale, a ogni giornata si
+scommette su eventi che riguardano i giocatori di un pool, ripartendo il budget in base
+al rischio e al rendimento attesi. In questa versione l'evento è uno solo: \emph{il
+giocatore segna almeno un gol}. Il documento definisce le strutture matematiche che
+servono:
+\begin{itemize}
+  \item un modello gerarchico che a inizio stagione assegna a ogni giocatore del listone
+        una distribuzione del numero di gol e la aggiorna giornata per giornata;
+  \item una misura di \emph{dove si trova} ciascun giocatore dentro la distribuzione
+        prevista;
+  \item il confronto con le quote, cioè il vantaggio;
+  \item il problema di ottimizzazione che decide le puntate e ribilancia il pool.
+\end{itemize}
+Chiudono il documento le evidenze già misurate sui dati del progetto, le fonti di quote
+storiche trovate e l'architettura dei moduli.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Il problema}\label{sec:problema}
+
+\paragraph{Enunciato.} Sono dati l'universo $\U$ dei giocatori del listone, un budget
+iniziale $W_1$ e, per ogni giornata, un insieme di scommesse disponibili sui giocatori.
+Si vogliono scegliere a ogni giornata le puntate, usando solo l'informazione disponibile
+prima delle partite, in modo da massimizzare la crescita attesa del budget sull'intera
+stagione rispettando vincoli di rischio. In questa versione la scommessa è ``il giocatore
+$i$ segna almeno un gol nella partita della giornata $t$''. Le altre statistiche di
+conteggio (assist, tiri, tiri in porta) hanno la stessa struttura
+(sezione~\ref{sec:estensioni}).
+
+\paragraph{Tre livelli.} Il problema si scompone in tre livelli, ognuno con il suo
+ingresso e la sua uscita (figura~\ref{fig:moduli}):
+\begin{enumerate}
+  \item \textbf{previsione} (sezione~\ref{sec:modello}): per ogni giocatore, la
+        probabilità di segnare nella prossima partita e la distribuzione del totale
+        stagionale, ben calibrate e calcolate ``point-in-time'';
+  \item \textbf{mercato} (sezione~\ref{sec:mercato}): il confronto fra queste
+        probabilità e le quote, cioè il vantaggio;
+  \item \textbf{portafoglio} (sezione~\ref{sec:portafoglio}): quanto puntare su
+        ciascun giocatore, come ripartire il rischio e come ribilanciare il pool.
+\end{enumerate}
+
+\paragraph{Il principio che lega i livelli.} Il guadagno atteso di qualunque regola di
+puntata è la somma delle puntate moltiplicate per i vantaggi
+(teorema~\ref{teo:nessunsistema}). Il segno del guadagno lo decide quindi la previsione
+confrontata con il mercato; la regola di puntata decide solo quanto rischio si corre per
+ottenerlo.
+
+%======================================================================
+\section{Struttura formale}\label{sec:struttura}
+
+\subsection{Universo e calendario}
+\begin{itemize}
+  \item Giornate $t = 1, \dots, T$ ($T = 38$). Le squadre sono $s \in \mathcal{S}$ e alla
+        giornata $t$ la squadra $s$ affronta $s'(s,t)$, in casa o in trasferta.
+  \item L'universo $\U_t$ sono i giocatori del listone alla giornata $t$. Cambia durante
+        la stagione (mercato di gennaio, nuovi acquisti). Per ogni $i \in \U_t$ sono noti
+        prima della stagione i \emph{caratteri} $z_i$: ruolo $r_i \in \{P, D, C, A\}$,
+        squadra $s(i,t)$, quotazione $Q_i$, storia delle stagioni precedenti.
+  \item Il \textbf{pool} $\mathcal{P}_t \subseteq \U_t$ è l'insieme dei giocatori su cui
+        si è disposti a scommettere alla giornata $t$ (sezione~\ref{sec:pool}).
+\end{itemize}
+
+\subsection{Variabili per giocatore e giornata}
+\begin{itemize}
+  \item $C_{i,t} \in \{0, 1, 2\}$ è lo stato di partecipazione: $0$ non entra in campo,
+        $1$ entra dalla panchina, $2$ è titolare. $m_{i,t} \in [0, 90]$ sono i minuti.
+  \item $X_{i,t} \in \N$ sono i gol nella partita della giornata $t$ ($0$ se
+        $C_{i,t} = 0$).
+  \item $S_{i,t} = \sum_{u \le t} X_{i,u}$ è il totale progressivo e $N_i = S_{i,T}$ il
+        totale stagionale.
+  \item $G_{s,t}$ sono i gol della squadra $s$ alla giornata $t$.
+\end{itemize}
+
+\subsection{Informazione e istanti di decisione}
+$\F_t$ è l'informazione disponibile all'istante in cui si decidono le puntate della
+giornata $t$, prima di ogni calcio d'inizio: risultati e statistiche fino alla giornata
+$t-1$, probabili formazioni, quote. Ogni decisione della giornata $t$ deve essere
+$\F_t$-misurabile. È la regola ``point-in-time'' del Forecast Zoo; in un backtest
+significa usare, per ogni partita, solo quote e probabili formazioni registrate
+\emph{prima} dell'istante di decisione.
+
+\subsection{Scommesse e liquidazione}
+La scommessa $b = (i, t)$ sull'evento $A_{i,t} = \{X_{i,t} \ge 1\}$ ha quota decimale
+$o_{i,t} > 1$. Per un euro puntato il guadagno netto è
+\begin{equation}\label{eq:payoff}
+  R_{i,t} =
+  \begin{cases}
+    o_{i,t} - 1 & \text{se } C_{i,t} \notin \mathcal{V} \text{ e } X_{i,t} \ge 1,\\
+    -1          & \text{se } C_{i,t} \notin \mathcal{V} \text{ e } X_{i,t} = 0,\\
+    0           & \text{se } C_{i,t} \in \mathcal{V} \quad \text{(scommessa annullata, posta restituita)},
+  \end{cases}
+\end{equation}
+dove l'insieme degli stati che annullano la scommessa, $\mathcal{V}$, dipende dal
+bookmaker: di solito $\mathcal{V} = \{0\}$ (basta entrare in campo), a volte
+$\mathcal{V} = \{0, 1\}$ (serve essere titolari).
+
+%======================================================================
+\section{Il modello di previsione}\label{sec:modello}
+
+\subsection{Struttura gerarchica}
+Il modello ha tre livelli, dal generale al particolare.
+\begin{enumerate}
+  \item \textbf{Squadra.} Il Dixon-Coles già presente nel progetto~\cite{dixoncoles} dà,
+        per ogni partita, la distribuzione congiunta dei gol $(G_{s,t}, G_{s',t})$ e i
+        gol attesi $\mu_{s,t} = \E[G_{s,t} \mid \F_t]$.
+  \item \textbf{Minuti.} Un modello di partecipazione dà le probabilità
+        $\pi^{(c)}_{i,t} = \P(C_{i,t} = c \mid \F_t)$ e la distribuzione dei minuti dato
+        lo stato. Gli ingressi naturali sono le probabili formazioni (percentuale di
+        titolarità), i minuti delle ultime giornate, infortuni e squalifiche.
+  \item \textbf{Giocatore.} Ogni giocatore ha un tasso $\theta_i > 0$: i gol per $90$
+        minuti in una partita di attacco medio per la sua squadra. Dati minuti e
+        contesto,
+        \begin{equation}\label{eq:poisson}
+          X_{i,t} \mid \theta_i, m_{i,t}, \F_t \sim \Poisson\bigl( \theta_i\, w_{i,t} \bigr),
+          \qquad
+          w_{i,t} = \frac{m_{i,t}}{90} \cdot \frac{\mu_{s,t}}{\bar\mu_s},
+        \end{equation}
+        dove $\bar\mu_s$ è la media stagionale dei gol attesi della squadra e $w_{i,t}$
+        l'\emph{esposizione} della partita.
+\end{enumerate}
+
+\begin{proposizione}[Coerenza fra squadra e giocatori]\label{prop:thinning}
+Sia $G_{s,t} \sim \Poisson(\mu_{s,t})$ e sia ogni gol attribuito, indipendentemente,
+al giocatore $i$ con probabilità $\omega_{i,t}$, con $\sum_i \omega_{i,t} \le 1$ (il
+resto va ad autogol e giocatori fuori dal modello). Allora le $X_{i,t}$ sono Poisson
+indipendenti di media $\mu_{s,t}\, \omega_{i,t}$.
+\end{proposizione}
+
+Con $\omega_{i,t} = \theta_i\, m_{i,t} / (90\, \bar\mu_s)$ si ritrova \eqref{eq:poisson}.
+La proposizione dà un vincolo di coerenza: per ogni squadra
+$\sum_{i \in s} \theta_i\, \E[m_{i,t}]/90 \le \bar\mu_s$, che si può imporre normalizzando
+i tassi dentro la squadra. Dice anche da dove nasce la dipendenza fra giocatori: a
+$\mu_{s,t}$ noto sono indipendenti; la dipendenza viene dall'incertezza su $\mu_{s,t}$ e
+dalla struttura del Dixon-Coles (sezione~\ref{sec:congiunta}).
+
+\subsection{Distribuzione a priori per tutto il listone}\label{sec:prior}
+Prima della stagione ogni giocatore del listone riceve una distribuzione del tasso con
+\emph{pooling parziale}: il giocatore con poca storia viene ristretto verso giocatori
+simili.
+\begin{equation}\label{eq:prior}
+  \theta_i \sim \GammaD\!\left( a_{r_i},\ \frac{a_{r_i}}{\bar\theta_i} \right),
+  \qquad
+  \log \bar\theta_i = \gamma_0 + \gamma_{r_i} + \gamma_Q \log Q_i
+     + \gamma_h\, h_i + \gamma_k\, \1\{i \text{ rigorista}\},
+\end{equation}
+con media $\bar\theta_i$ e coefficiente di variazione $1/\sqrt{a_{r_i}}$. Qui $h_i$ è il
+logaritmo dei gol per $90$ minuti delle stagioni precedenti, ristretto verso il ruolo;
+per chi non ha storia in Serie A vale la media del ruolo. La quotazione $Q_i$ porta il
+giudizio del mercato del fantacalcio, disponibile per tutti i giocatori del listone.
+
+Gli iperparametri $(\gamma, a_r)$ si stimano con Bayes empirico sulle stagioni
+precedenti: si massimizza la verosimiglianza marginale dei totali stagionali (binomiale
+negativa, \eqref{eq:totale}) date le esposizioni, stagione per stagione in avanti (walk
+forward), così che la priori di una stagione usi solo le stagioni prima.
+
+\subsection{Aggiornamento durante la stagione}\label{sec:aggiornamento}
+Dopo la giornata $t$, con totale $S_{i,t}$ ed esposizione realizzata
+$E_{i,t} = \sum_{u \le t} w_{i,u}$, la distribuzione a posteriori è ancora Gamma:
+\begin{equation}\label{eq:posterior}
+  \theta_i \mid \F_{t+1} \sim \GammaD(a_{i,t}, b_{i,t}), \qquad
+  a_{i,t} = a_{r_i} + S_{i,t}, \quad
+  b_{i,t} = \frac{a_{r_i}}{\bar\theta_i} + E_{i,t}.
+\end{equation}
+Per permettere al tasso di cambiare nel corso della stagione (cambio di ruolo, di
+allenatore, di forma) si può usare un fattore di dimenticanza $\delta \in (0, 1]$: prima
+di ogni aggiornamento $(a, b) \leftarrow (\delta a, \delta b)$. La media resta la stessa
+e l'incertezza cresce, come nei modelli dinamici bayesiani~\cite{westharrison}. Con
+$\delta = 1$ il tasso è costante. Un trasferimento si tratta come una nuova priori, con
+il passato del giocatore come storia.
+
+\begin{proposizione}[Monotonia]\label{prop:monotonia}
+A parità di esposizione $E_{i,t}$, la media a posteriori
+$\hat\theta_{i,t} = a_{i,t}/b_{i,t}$ e la probabilità di segnare nella partita
+successiva \eqref{eq:pmatch} sono strettamente crescenti in $S_{i,t}$; a parità di
+$S_{i,t}$ sono strettamente decrescenti in $E_{i,t}$.
+\end{proposizione}
+
+\subsection{Distribuzioni predittive}\label{sec:predittive}
+\paragraph{Una partita.} Integrando sul tasso (appendice~\ref{app:gp}), la probabilità di
+segnare con esposizione $w$ è
+\[
+  \psi_{i,t}(w) = 1 - \left( \frac{b_{i,t-1}}{b_{i,t-1} + w} \right)^{a_{i,t-1}}.
+\]
+Integrando poi su stato e minuti,
+\begin{equation}\label{eq:pmatch}
+  p_{i,t} = \P\bigl( X_{i,t} \ge 1 \mid C_{i,t} \notin \mathcal{V}, \F_t \bigr)
+  = \frac{\sum_{c \notin \mathcal{V}} \pi^{(c)}_{i,t}\,
+          \E\bigl[ \psi_{i,t}(w_{i,t}) \mid C_{i,t} = c, \F_t \bigr]}
+         {\sum_{c \notin \mathcal{V}} \pi^{(c)}_{i,t}},
+\end{equation}
+dove il valore atteso è sui minuti dato lo stato. La probabilità è condizionata al non
+annullamento, perché è quella che si confronta con la quota.
+
+\paragraph{Il totale stagionale.} Con $\mathcal{E}_{i,t} = \sum_{u > t} w_{i,u}$
+l'esposizione che resta (aleatoria: minuti e infortuni futuri),
+\begin{equation}\label{eq:totale}
+  N_i - S_{i,t} \mid \theta_i, \mathcal{E}_{i,t} \sim \Poisson(\theta_i\, \mathcal{E}_{i,t}),
+  \qquad
+  N_i - S_{i,t} \mid \F_{t+1}, \mathcal{E}_{i,t} \sim
+     \NegBin\!\left( a_{i,t},\ \frac{b_{i,t}}{b_{i,t} + \mathcal{E}_{i,t}} \right).
+\end{equation}
+La distribuzione completa $F^{(t)}_i(n) = \P(N_i \le n \mid \F_{t+1})$ si ottiene
+integrando su $\mathcal{E}_{i,t}$, per simulazione: si estrae $\theta_i$ dalla
+posteriori, un percorso di minuti dal modello di partecipazione (con persistenza delle
+assenze) e i gol attesi della squadra dal calendario. A inizio stagione $F^{(0)}_i$ è
+\emph{la distribuzione del numero di gol prevista per il giocatore}, con media, quantili
+e probabilità di superare ogni soglia.
+
+\subsection{Distribuzione congiunta e scenari}\label{sec:congiunta}
+Il portafoglio ha bisogno della distribuzione congiunta degli esiti di tutte le
+scommesse della giornata. Uno scenario $k$ si genera così:
+\begin{enumerate}
+  \item per ogni partita, si estrae il risultato $(G_{s,t}, G_{s',t})$ dalla matrice del
+        Dixon-Coles;
+  \item per ogni giocatore, si estraggono lo stato $C_{i,t}$, i minuti e il tasso
+        $\theta_i$ dalla posteriori;
+  \item i gol di ogni squadra si distribuiscono fra i giocatori in campo con
+        probabilità proporzionali a $\theta_i\, m_{i,t}$, più una quota residua per
+        autogol e giocatori fuori dal modello;
+  \item dagli $X_{i,t}$ e dagli stati si calcolano i guadagni $r^{(k)}_{i,t}$
+        con~\eqref{eq:payoff}.
+\end{enumerate}
+Così due compagni di squadra sono legati dai gol della squadra (dipendenza positiva) e
+competono per gli stessi gol (dipendenza negativa a gol di squadra fissati); un
+attaccante e un difensore avversario dipendono dal risultato.
+
+\subsection{Dove mi trovo nella distribuzione}\label{sec:monitor}
+A inizio stagione il modello prevede, per ogni giornata $t$, la distribuzione del
+totale progressivo. Per separare ``segna meno'' da ``gioca meno'' conviene condizionare
+all'esposizione realizzata:
+\begin{equation}\label{eq:progresso}
+  \Phi_{i,t}(n) = \P\bigl( S_{i,t} \le n \mid \F_1,\ E_{i,t} \bigr),
+  \qquad
+  S_{i,t} \mid \F_1, E_{i,t} \sim \NegBin\!\left( a_{r_i},\ \frac{a_{r_i}/\bar\theta_i}{a_{r_i}/\bar\theta_i + E_{i,t}} \right).
+\end{equation}
+
+\begin{definizione}[Posizione nella distribuzione]
+La posizione del giocatore $i$ dopo la giornata $t$ è la trasformata integrale di
+probabilità randomizzata~\cite{czado}
+\[
+  u_{i,t} = \Phi_{i,t}(S_{i,t} - 1) + V_{i,t}\,\bigl[ \Phi_{i,t}(S_{i,t}) - \Phi_{i,t}(S_{i,t} - 1) \bigr],
+  \qquad V_{i,t} \sim \mathcal{U}(0,1) \text{ indipendente}.
+\]
+Valori vicini a $0$: il giocatore è nella coda bassa di quanto previsto; vicini a $1$,
+nella coda alta.
+\end{definizione}
+
+\begin{proposizione}[Calibrazione]\label{prop:pit}
+Se il modello pre-stagione è corretto, $u_{i,t} \sim \mathcal{U}(0,1)$ per ogni $i$ e
+$t$.
+\end{proposizione}
+
+Ne seguono due usi.
+\begin{itemize}
+  \item \textbf{Sul pool.} La media $\bar u_t$ delle posizioni dei giocatori del pool
+        dovrebbe stare intorno a $1/2$; il suo istogramma dovrebbe essere piatto. Se
+        $\bar u_t$ resta sotto $1/2$ per più giornate, le priori sono troppo ottimiste:
+        si ristimano gli iperparametri di~\eqref{eq:prior}. È un controllo del modello,
+        non del singolo giocatore. Con $n$ giocatori indipendenti
+        $\mathrm{Var}(\bar u_t) = 1/(12 n)$, da cui una banda di controllo.
+  \item \textbf{Sul singolo giocatore.} Per la proposizione~\ref{prop:monotonia}, a
+        parità di esposizione una posizione più bassa significa un tasso stimato più
+        basso, quindi una probabilità di segnare più bassa e, a quote invariate, un
+        vantaggio più basso. Il ribilanciamento sposta quindi peso \emph{via} dai
+        giocatori in coda bassa: il contrario dell'idea del ``debito di gol''. La
+        sezione~\ref{sec:dati} mostra che i dati del progetto vanno in questa
+        direzione.
+\end{itemize}
+
+%======================================================================
+\section{Il mercato e il vantaggio}\label{sec:mercato}
+
+\subsection{Quote e probabilità implicite}
+Il bookmaker $j$ offre all'istante $\tau$ la quota $o_{i,t,j}(\tau)$. Con $\mathcal{J}$
+i bookmaker su cui si può davvero scommettere e $\tau_t$ l'istante di decisione, il
+miglior prezzo eseguibile è
+\[
+  o^*_{i,t} = \max_{j \in \mathcal{J}} o_{i,t,j}(\tau_t).
+\]
+La probabilità implicita è $q_{i,t} = 1/o_{i,t}$. Nel mercato marcatore è quotato solo il ``sì'', quindi l'aggio non
+si legge sommando le probabilità implicite di esiti complementari.
+
+\subsection{L'aggio del mercato marcatore}
+La proposizione~\ref{prop:thinning} dà un modo per stimarlo. Invertendo la Poisson, la
+quota implica un tasso $\lambda^{q}_{i,t} = -\ln(1 - q_{i,t})$. Sommato sui giocatori
+quotati di una squadra, va confrontato con i gol attesi della squadra presi dai mercati
+di partita (1X2, under/over), al netto della quota di autogol $\omega_0$:
+\begin{equation}\label{eq:aggio}
+  \kappa_{s,t} = \frac{\sum_{i \in s,\ \text{quotati}} \lambda^{q}_{i,t}}{\mu^{\mathrm{mkt}}_{s,t}\,(1 - \omega_0)}.
+\end{equation}
+Se tutti i giocatori fossero quotati e il mercato fosse senza aggio, $\kappa_{s,t}
+\approx 1$. Poiché alcuni giocatori non sono quotati, $\kappa_{s,t} - 1$ è una stima
+\emph{per difetto} dell'aggio.
+
+\subsection{Probabilità di mercato e vantaggio}
+\paragraph{Calibrazione storica.} Sugli esiti passati si stima la mappa
+$p^{\mathrm{mkt}} = \sigma(\kappa_0 + \kappa_1 \logit q)$ (regressione logistica), che
+toglie l'aggio e corregge eventuali distorsioni sistematiche, per esempio sui giocatori
+poco quotati.
+
+\paragraph{Combinazione.} La probabilità usata per decidere combina modello e mercato:
+\begin{equation}\label{eq:combina}
+  \logit p^{c}_{i,t} = w \logit p_{i,t} + (1 - w) \logit p^{\mathrm{mkt}}_{i,t},
+\end{equation}
+con $w \in [0,1]$ stimato fuori campione massimizzando la log-verosimiglianza. Il peso
+$w$ misura quanto il modello aggiunge al mercato: se $w \approx 0$ il modello non porta
+informazione e non c'è vantaggio da sfruttare.
+
+\paragraph{Vantaggio.} È il guadagno atteso per euro puntato, se la scommessa non viene
+annullata:
+\begin{equation}\label{eq:edge}
+  e_{i,t} = p^{c}_{i,t}\, o^*_{i,t} - 1, \qquad
+  \E[R_{i,t} \mid \F_t] = \bigl( 1 - \P(C_{i,t} \in \mathcal{V} \mid \F_t) \bigr)\, e_{i,t}.
+\end{equation}
+Poiché $p^c$ è stimata, si lavora con un vantaggio prudente $e^{-}_{i,t}$: un quantile
+basso della sua distribuzione, ottenuta con il bootstrap di $w$ e $\kappa$, o la
+posteriori dei parametri.
+
+\subsection{Il valore rispetto alla chiusura}
+Il risultato di una scommessa è molto rumoroso. Una misura di vantaggio molto più
+stabile è il \emph{closing line value}:
+\[
+  \mathrm{CLV}_{i,t} = \frac{o^{\text{presa}}_{i,t}}{o^{\text{chiusura}}_{i,t}} - 1.
+\]
+Se le quote di chiusura sono la previsione migliore disponibile, battere la chiusura in
+media è il segnale di un vantaggio reale molto prima che lo dicano i guadagni.
+
+%======================================================================
+\section{Il portafoglio}\label{sec:portafoglio}
+
+\subsection{Il problema come processo decisionale}
+\begin{itemize}
+  \item \textbf{Stato} $\mathcal{X}_t$: il budget $W_t$, i parametri $(a_{i,t-1},
+        b_{i,t-1})$ di ogni giocatore, il modello dei minuti, il pool $\mathcal{P}_t$ e i
+        suoi budget di rischio.
+  \item \textbf{Azione}: le frazioni $f_t = (f_{i,t})_{i \in \mathcal{P}_t} \in \R^{n}_{\ge 0}$
+        del budget da puntare, cioè le puntate $s_{i,t} = f_{i,t} W_t$. Sono variabili
+        continue.
+  \item \textbf{Dinamica}: il budget evolve come
+        \begin{equation}\label{eq:budget}
+          W_{t+1} = W_t \Bigl( 1 + \sum_{i \in \mathcal{P}_t} f_{i,t} R_{i,t} \Bigr),
+        \end{equation}
+        i parametri come in~\eqref{eq:posterior}, il pool come nella
+        sezione~\ref{sec:ribilanciamento}.
+  \item \textbf{Obiettivo}: $\max \E[\ln W_{T+1}]$ con un vincolo di rischio sulla
+        stagione (sezione~\ref{sec:rischio}).
+\end{itemize}
+Con l'utilità logaritmica~\cite{kelly}, e con quote ed esiti che non dipendono dalle
+nostre puntate, la politica ottima è \emph{miope}~\cite{hakansson}: basta risolvere a
+ogni giornata il problema di una sola giornata.
+
+\subsection{Il problema di una giornata}\label{sec:kelly}
+\begin{equation}\label{eq:kelly}
+  f^*_t = \argmax_{f \in \Phi_t}\ \E\!\left[ \ln\Bigl( 1 + \sum_{i} f_i R_{i,t} \Bigr) \,\middle|\, \F_t \right],
+\end{equation}
+con l'insieme ammissibile
+\[
+  \Phi_t = \Bigl\{ f \ge 0 :\ f_i = 0 \ \forall i \notin \mathcal{A}_t,\quad
+     \sum_i f_i \le \bar\phi,\quad f_i \le \phi_{i,t},\quad
+     \sum_{i \in s} f_i \le \phi_s \ \forall s \Bigr\},
+\]
+dove $\mathcal{A}_t \subseteq \mathcal{P}_t$ è l'insieme attivo dei giocatori con
+vantaggio prudente $e^{-}_{i,t} > e_{\min}$, $\bar\phi$ è l'esposizione massima della
+giornata, $\phi_{i,t}$ il tetto per giocatore (dal suo budget di rischio,
+sezione~\ref{sec:ripartizione}) e $\phi_s$ il tetto per squadra, che limita le
+scommesse correlate.
+
+\paragraph{Soluzione.} Il valore atteso si approssima con la media sugli scenari della
+sezione~\ref{sec:congiunta}:
+\[
+  \max_{f \in \Phi_t}\ \frac{1}{K} \sum_{k=1}^{K} \ln\Bigl( 1 + \sum_i f_i\, r^{(k)}_{i,t} \Bigr).
+\]
+La funzione obiettivo è concava e $\Phi_t$ è un poliedro: è un problema convesso
+(cono esponenziale), che si risolve con un solutore standard. Puntata minima, massima e
+arrotondamenti si applicano dopo, alla soluzione continua.
+
+\begin{proposizione}[Una sola scommessa]\label{prop:kelly}
+Con una sola scommessa di quota $o$ e probabilità $p$ (condizionata al non
+annullamento), la frazione ottima è
+\[
+  f^* = \max\left( 0,\ \frac{p\,o - 1}{o - 1} \right) = \max\left( 0,\ \frac{e}{o - 1} \right),
+\]
+indipendentemente dalla probabilità di annullamento. Per vantaggi piccoli la crescita
+attesa che si ottiene è $G^* \approx e^2 / \bigl( 2\, \E[R^2] \bigr)$ con
+$\E[R^2] = p(o-1)^2 + (1-p)$, e puntare più del doppio di $f^*$ dà crescita negativa.
+\end{proposizione}
+
+\paragraph{Kelly frazionario.} Si punta $c\, f^*$ con $c \in (0, 1]$. Nell'approssimazione
+quadratica si ottiene una crescita $c(2 - c)\, G^*$ con varianza ridotta di un fattore
+$c^2$: con $c = 1/2$ si tiene il $75\%$ della crescita con un quarto della varianza. Il
+parametro $c$ protegge anche da una $p$ sovrastimata.
+
+\subsection{Pool strategico e insieme attivo}\label{sec:pool}
+Il pool ha due livelli.
+\begin{itemize}
+  \item \textbf{Pool strategico} $\mathcal{P}$, scelto a inizio stagione e rivisto
+        durante (sezione~\ref{sec:ribilanciamento}): al più $K_{\max}$ giocatori,
+        ordinati per contributo atteso alla crescita della stagione
+        \begin{equation}\label{eq:contributo}
+          \Gamma_{i,t} = \sum_{u \ge t} \E\left[ G^*_{i,u} \mid \F_t \right],
+        \end{equation}
+        che dipende da vantaggio atteso, numero di partite in cui sarà quotato e
+        probabilità che giochi. A inizio stagione serve una previsione delle quote:
+        per esempio la quota ``equa'' del modello maggiorata dell'aggio stimato
+        in~\eqref{eq:aggio}.
+  \item \textbf{Insieme attivo} $\mathcal{A}_t \subseteq \mathcal{P}_t$, giornata per
+        giornata: solo i giocatori quotati con $e^{-}_{i,t} > e_{\min}$.
+\end{itemize}
+
+\subsection{Ripartire il rischio fra i giocatori}\label{sec:ripartizione}
+``Quanto rischio e quanto guadagno'' si traduce in tre manopole:
+\begin{enumerate}
+  \item la frazione di Kelly $c$, il rischio complessivo;
+  \item i tetti $\phi_{i,t}$, cioè quanto budget può andare su un solo giocatore. Due
+        scelte naturali: proporzionali al contributo
+        $\phi_{i,t} \propto \Gamma_{i,t}$, oppure uguali (massima diversificazione);
+  \item in alternativa ai tetti, i \textbf{sottoconti}: $W_1 = \sum_i W_{i,1}$ con
+        $W_{i,1} = \omega_i W_1$, e ogni giocatore gestito con il suo conto e la
+        proposizione~\ref{prop:kelly}. È più semplice, ma meno efficiente: il denaro
+        fermo su un giocatore senza vantaggio non lavora per gli altri.
+\end{enumerate}
+
+\subsection{Ribilanciamento}\label{sec:ribilanciamento}
+Dopo ogni giornata $t$:
+\begin{enumerate}
+  \item si liquidano le scommesse e si calcola $W_{t+1}$ con~\eqref{eq:budget};
+  \item si aggiornano tasso~\eqref{eq:posterior} e modello dei minuti;
+  \item si calcolano le posizioni $u_{i,t}$ e il controllo del pool
+        (sezione~\ref{sec:monitor});
+  \item si ricalcolano i contributi $\Gamma_{i,t+1}$ e i tetti $\phi_{i,t+1}$;
+  \item si rivede il pool: esce chi ha $\P(e_{i,u} > e_{\min} \mid \F_{t+1})$ bassa per le
+        prossime $L$ giornate, chi è infortunato a lungo o trasferito; entra il
+        candidato di $\U_{t+1} \setminus \mathcal{P}_t$ con $\Gamma$ più alto;
+  \item alla giornata successiva si risolve~\eqref{eq:kelly} con il nuovo stato.
+\end{enumerate}
+Le scommesse durano una sola partita, quindi ribilanciare non costa nulla: non ci sono
+posizioni da chiudere. La sola cosa che conta è il nuovo stato.
+
+\subsection{Vincoli di rischio sulla stagione}\label{sec:rischio}
+Con il modello e la politica fissati si simula l'intera stagione molte volte e si
+stimano:
+\[
+  \P\Bigl( \min_{t} W_t \le (1 - d)\, W_1 \Bigr) \le \varepsilon,
+  \qquad
+  \mathrm{CVaR}_\alpha\bigl( W_1 - W_{T+1} \bigr) \le \ell,
+\]
+cioè la probabilità di perdere in qualche momento più della frazione $d$ del budget, e la
+perdita media nel peggiore $\alpha$ delle stagioni. Si scelgono $c$ e $\bar\phi$ più
+grandi che rispettano i vincoli.
+
+\subsection{Regole di puntata a confronto}\label{sec:regole}
+Nello stesso quadro si possono confrontare regole diverse: puntata fissa, puntata
+proporzionale al vantaggio, Kelly e la regola a recupero delle perdite.
+
+\begin{definizione}[Regola a recupero]
+Con guadagno obiettivo $g$ per ciclo e perdita accumulata $L_{i,t}$ dall'ultima vincita
+sul giocatore $i$, si punta $s_{i,t} = (L_{i,t} + g)/(o_{i,t} - 1)$.
+\end{definizione}
+
+\begin{proposizione}[Crescita delle puntate a recupero]\label{prop:recupero}
+A quota costante $o$, posto $\rho = o/(o-1)$, dopo $k$ sconfitte consecutive la perdita
+accumulata è $g(\rho^k - 1)$ e la puntata successiva $g\rho^k/(o - 1)$. Con un budget $W$
+si reggono al massimo $\lfloor \ln(1 + W/g)/\ln\rho \rfloor$ sconfitte consecutive.
+\end{proposizione}
+
+\begin{teorema}[Nessuna regola di puntata crea vantaggio]\label{teo:nessunsistema}
+Siano le puntate $s_{i,t} \ge 0$ $\F_t$-misurabili e limitate, e sia $\tau \le T$ una
+regola d'arresto. Allora il guadagno cumulato $\Pi$ soddisfa
+\begin{equation}\label{eq:nessunsistema}
+  \E[\Pi_\tau] = \E\Bigl[ \sum_{t \le \tau} \sum_i s_{i,t}\,
+     \bigl( 1 - \P(C_{i,t} \in \mathcal{V} \mid \F_t) \bigr)\, e_{i,t} \Bigr].
+\end{equation}
+Se tutti i vantaggi sono $\le 0$, nessuna regola ha guadagno atteso positivo.
+\end{teorema}
+
+La regola a recupero aumenta le puntate dopo le sconfitte. Per la
+proposizione~\ref{prop:monotonia} le sconfitte abbassano la probabilità stimata: a quote
+invariate, la regola concentra la massa puntata nelle giornate a vantaggio più basso.
+Kelly fa il contrario.
+
+%======================================================================
+\section{Cosa dicono i dati del progetto}\label{sec:dati}
+
+\subsection{Il ``debito di gol''}
+L'idea che un giocatore a secco ``debba'' segnare corrisponde a un modello preciso.
+
+\begin{proposizione}[Il debito esiste solo a totale noto]\label{prop:debito}
+Se il totale stagionale $N_i = n$ è noto e ogni gol cade in una giornata uniforme e
+indipendente, dopo $t$ giornate a secco la probabilità di segnare alla successiva,
+$1 - (1 - 1/(T-t))^n$, cresce con $t$. Nel modello Gamma-Poisson, a esposizione
+costante, decresce con $t$ (proposizione~\ref{prop:monotonia}). A tasso noto è
+costante.
+\end{proposizione}
+
+Il totale non è mai noto. Sui file dei voti del progetto (stagioni 2021-22 -- 2025-26,
+portieri esclusi) ho calcolato per ogni giocatore un tasso \emph{ex ante}: i gol per
+presenza della stagione precedente, ristretti verso la media del ruolo con $20$ presenze
+fittizie. Poi ho contato, per ogni partita, da quante presenze consecutive il giocatore
+non segnava. Le partite utili sono $29.452$.
+
+\begin{center}
+{\setlength{\tabcolsep}{9pt}%
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{5}{c}{presenze consecutive senza gol}\\
+tasso ex ante & $0$ & $1$--$2$ & $3$--$5$ & $6$--$9$ & $10+$\\
+\midrule
+meno del $5\%$ & 0,053 & 0,040 & 0,031 & 0,043 & 0,034\\
+$5$--$12\%$    & 0,098 & 0,083 & 0,077 & 0,071 & 0,054\\
+$12$--$25\%$   & 0,150 & 0,152 & 0,133 & 0,121 & 0,086\\
+oltre il $25\%$& 0,249 & 0,257 & 0,271 & 0,210 & 0,177\\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+{\small Frequenza con cui il giocatore segna, per fascia di tasso ex ante e numero di
+presenze consecutive senza gol prima della partita.}
+\end{center}
+
+A parità di previsione, più il digiuno è lungo meno il giocatore segna. È il
+comportamento del modello Gamma-Poisson, e anzi più marcato: chi resta a secco a lungo
+spesso ha cambiato ruolo o gioca peggio. Il fattore di dimenticanza $\delta$
+della sezione~\ref{sec:aggiornamento} serve proprio a cogliere questi cambiamenti.
+
+\subsection{Quanto si prevedono i totali stagionali}
+\begin{itemize}
+  \item La correlazione fra i gol per presenza di due stagioni consecutive è $0,32$ per i
+        difensori, $0,44$ per i centrocampisti e $0,48$ per gli attaccanti (giocatori
+        con almeno $15$ presenze in entrambe).
+  \item La regressione verso la media è forte: gli attaccanti con $15$ o più gol in una
+        stagione ($12$ casi) ne hanno fatti in media $10,4$ in quella successiva; i
+        difensori con $5$ o $6$ gol, $1,6$.
+\end{itemize}
+La priori~\eqref{eq:prior} deve quindi restringere con decisione, e le distribuzioni
+$F^{(0)}_i$ sono larghe: è un dato del problema, non un difetto del modello.
+
+\subsection{Il punto di partenza}
+Per ``segna almeno un gol'' la previsione di base del progetto (media del giocatore
+ristretta verso il ruolo) ha un Brier migliore dell'$1,7\%$ rispetto alla media del ruolo,
+con AUC $0,70$ contro $0,655$ (README, sezione Forecast Zoo). Il modello di questo
+documento deve fare meglio di così, e poi meglio del mercato.
+
+%======================================================================
+\section{Valutazione}\label{sec:valutazione}
+
+\begin{itemize}
+  \item \textbf{Previsione.} Walk forward stagione per stagione. Per $p_{i,t}$: Brier,
+        log-loss, curva di calibrazione, skill rispetto alla media del ruolo e alle
+        probabilità di mercato~\cite{gneiting}. Per i totali: istogramma delle
+        posizioni $u_{i,T}$, log-score della binomiale negativa.
+  \item \textbf{Mercato.} Il peso $w$ in~\eqref{eq:combina} fuori campione e il suo
+        intervallo; il CLV medio delle scommesse simulate.
+  \item \textbf{Portafoglio.} Crescita logaritmica, rendimento sul puntato, massimo
+        drawdown, confronto fra regole di puntata sugli stessi scenari; intervalli con
+        bootstrap per giornata, perché le scommesse della stessa giornata sono
+        correlate.
+  \item \textbf{Protocollo.} Per ogni scommessa simulata, quota e probabili formazioni
+        devono avere un orario precedente all'istante di decisione. Solo una parte dei
+        giocatori è quotata: le metriche del mercato valgono su quella parte.
+\end{itemize}
+
+%======================================================================
+\section{Le quote disponibili}\label{sec:quote}
+
+Ricerca svolta il 10 dicembre 2026 sulle pagine dei fornitori. Prezzi e coperture sono
+quelli dichiarati in quella data.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright}p{2.2cm}>{\raggedright}p{3.1cm}>{\raggedright}p{3.0cm}>{\raggedright}p{3.6cm}>{\raggedright\arraybackslash}p{2.5cm}}
+\toprule
+Fonte & Mercati sui giocatori & Storico Serie A & Istanti e bookmaker & Accesso\\
+\midrule
+StrikerAPI & marcatore (in qualsiasi momento, primo, ultimo), tiri, tiri in porta, assist, cartellino &
+  da agosto 2024: 2024-25 (380 partite, 97\% coperte), 2025-26, 2026-27 in corso &
+  una quota per giocatore e bookmaker poco prima del calcio d'inizio, con i minuti di anticipo;
+  DraftKings, FanDuel, Pinnacle da aprile 2026, William Hill da agosto 2026 &
+  500 crediti gratis al mese; Starter 19\$/mese (10.000 crediti); una stagione $\approx$ 7.600 crediti\\
+\addlinespace
+The Odds API & \texttt{player\_goal\_\allowbreak scorer\_\allowbreak anytime} per la Serie A, solo bookmaker statunitensi &
+  mercati aggiuntivi dal 3 maggio 2023 &
+  istantanee ogni 5 minuti: apertura, movimento e chiusura &
+  solo piani a pagamento; una richiesta per evento\\
+\addlinespace
+The Odds Gap & quote sui giocatori; non dice se il calcio è incluso &
+  Serie A dal 4 giugno 2026, giocatori dal 4 agosto 2026 &
+  4 istanti: prima quota, circa 6 h e 1 h prima, chiusura &
+  49\$ una tantum o 25\$/mese\\
+\addlinespace
+Sports\-Game\-Odds & marcatore (in qualsiasi momento, primo, ultimo) &
+  storico solo nel piano Pro, data d'inizio non indicata & oltre 85 bookmaker & Pro 299\$/mese\\
+\addlinespace
+OddsPapi & marcatore non confermato & dal gennaio 2026, gratuito &
+  registro delle variazioni con orario & chiave gratuita\\
+\addlinespace
+Betfair Historic Data & marcatore non confermato & exchange dal 2016 &
+  1 minuto gratis; 1 s e 50 ms a pagamento & livello base gratuito\\
+\addlinespace
+TheStatsAPI & 5 mercati sui giocatori, fra cui \texttt{anytime\_\allowbreak goalscorer}; solo Bet365 &
+  storico non confermato per i giocatori (c'è per i mercati di partita) &
+  ultima quota per i giocatori; apertura e ultima per i mercati di partita & da 50\$/mese\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Cosa se ne ricava.}
+\begin{enumerate}
+  \item \textbf{StrikerAPI} è l'unica fonte trovata con uno storico Serie A delle quote
+        marcatore insieme agli esiti: tre stagioni dal 2024-25. Basta per misurare la
+        calibrazione del modello contro il mercato e stimare $w$
+        in~\eqref{eq:combina}. Ha due limiti: un solo prezzo, vicino alla chiusura, quindi
+        niente CLV; e bookmaker statunitensi, con Pinnacle, il riferimento più efficiente,
+        solo da aprile 2026.
+  \item \textbf{The Odds API}, a pagamento, aggiunge il movimento delle quote dal maggio
+        2023, cioè apertura e chiusura per il CLV, sempre su bookmaker statunitensi.
+  \item Per i \textbf{bookmaker con licenza italiana}, le quote su cui si può davvero
+        scommettere, non ho trovato alcuno storico. L'unica strada è archiviarle da
+        subito, con data e ora, come fa il registro 1X2. \textbf{TheStatsAPI} può
+        servire a questo: dà la quota marcatore attuale di Bet365, che opera anche in
+        Italia. Le quote del sito italiano possono però differire e vanno confrontate.
+\end{enumerate}
+
+%======================================================================
+\section{Architettura dei moduli}\label{sec:architettura}
+
+La figura~\ref{fig:moduli} mostra i moduli, raggruppati per funzione, e i dati che si
+scambiano. Ogni modulo ha un ingresso e un'uscita definiti e si può sostituire senza
+toccare gli altri: per esempio il modello del tasso può passare da Gamma-Poisson a un
+modello con covariate per partita senza cambiare il portafoglio.
+
+\afterpage{%
+\begin{landscape}
+\begin{figure}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\small,
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=3.4cm,
+              minimum height=1.3cm, inner sep=3pt},
+  src/.style={box, fill=black!6},
+  ing/.style={box, fill=blue!8},
+  mod/.style={box, fill=green!10},
+  dec/.style={box, fill=orange!15},
+  acc/.style={box, fill=violet!10},
+  flow/.style={-{Stealth[length=2.4mm]}, thick},
+  back/.style={-{Stealth[length=2.4mm]}, thick, dashed},
+  lab/.style={font=\sffamily\footnotesize, inner sep=2pt},
+  col/.style={font=\sffamily\bfseries\small, text=black!60}
+]
+% colonne e righe
+\def\xa{0} \def\xb{5.4} \def\xc{10.8} \def\xd{16.2} \def\xe{21.6}
+\def\ya{0} \def\yb{-2.5} \def\yc{-5} \def\yd{-7.5}
+% intestazioni di colonna
+\node[col] at (\xa, 2.1) {FONTI};
+\node[col] at (\xb, 2.1) {DATI};
+\node[col] at (\xc, 2.1) {MODELLI};
+\node[col] at (\xd, 2.1) {PREVISIONE};
+\node[col] at (\xe, 2.1) {DECISIONE};
+% fonti
+\node[src] (fc) at (\xa,\ya) {fantacalcio.it\\ listone, voti,\\ probabili formazioni};
+\node[src] (fd) at (\xa,\yb) {football-data\\ risultati, quote\\ di partita};
+\node[src] (bk) at (\xa,\yc) {fornitori di quote\\ marcatore};
+% dati
+\node[ing] (dati) at (\xb,\ya) {\textbf{Dati giocatori}\\ presenze, minuti,\\ gol, ruolo, $Q_i$};
+\node[ing] (ctx) at (\xb,\yb) {\textbf{Contesto squadra}\\ Dixon-Coles:\\ $\mu_{s,t}$, risultati};
+\node[ing] (quote) at (\xb,\yc) {\textbf{Raccolta quote}\\ $o_{i,t,j}(\tau)$\\ con data e ora};
+% modelli
+\node[mod] (min) at (\xc,\ya) {\textbf{Modello minuti}\\ $\pi^{(c)}_{i,t}$, minuti};
+\node[mod] (tasso) at (\xc,\yb) {\textbf{Modello tasso}\\ priori gerarchica,\\ posteriori $(a_{i,t}, b_{i,t})$};
+\node[mod] (merc) at (\xc,\yc) {\textbf{Mercato}\\ $p^{\mathrm{mkt}}_{i,t}$, aggio $\kappa_{s,t}$};
+% previsione
+\node[mod] (prev) at (\xd,-1.25) {\textbf{Previsore}\\ $p_{i,t}$, $F^{(t)}_i$,\\ scenari congiunti};
+\node[dec] (vant) at (\xd,\yc) {\textbf{Vantaggio}\\ $p^{c}_{i,t}$, $e_{i,t}$, $e^{-}_{i,t}$};
+\node[acc] (val) at (\xd,\yd) {\textbf{Valutazione}\\ punteggi, CLV,\\ rischio, backtest};
+% decisione
+\node[mod] (mon) at (\xe,\ya) {\textbf{Monitor}\\ posizioni $u_{i,t}$,\\ controllo del pool};
+\node[dec] (port) at (\xe,\yb) {\textbf{Portafoglio}\\ pool, Kelly vincolato,\\ ribilanciamento};
+\node[acc] (reg) at (\xe,\yc) {\textbf{Registro}\\ puntate, esiti,\\ budget $W_t$};
+% flussi prima delle partite
+\draw[flow] (fc) -- (dati);
+\draw[flow] (fd) -- (ctx);
+\draw[flow] (bk) -- (quote);
+\draw[flow] (dati) -- (min);
+\draw[flow] (dati) -- (tasso);
+\draw[flow] (ctx) -- node[lab, above] {esposizione} (tasso);
+\draw[flow] (quote) -- (merc);
+\draw[flow] (min) -- (prev);
+\draw[flow] (tasso) -- (prev);
+\draw[flow] (ctx.south) |- (\xd-0.7,-3.75) node[lab, pos=0.75, below] {matrice dei risultati}
+            -- ([xshift=-7mm]prev.south);
+\draw[flow] ([xshift=7mm]prev.south) -- ([xshift=7mm]vant.north);
+\draw[flow] (merc) -- (vant);
+\draw[flow] (prev) -- (mon);
+\draw[flow] (prev) -- (port);
+\draw[flow] (vant) -- (port);
+\draw[flow] (mon) -- node[lab, right] {revisione del pool} (port);
+\draw[flow] (port) -- node[lab, right] {puntate $s_{i,t}$} (reg);
+\draw[flow] (reg.south) |- node[lab, pos=0.75, above] {esiti, guadagni} (val.east);
+% dopo la giornata
+\draw[back] (dati.north) |- (\xe+2.4,1.3) node[lab, pos=0.75, above]
+      {dopo ogni giornata: gli esiti aggiornano i modelli e liquidano le puntate}
+      |- (reg.east);
+% base comune
+\node[draw, fill=black!4, rounded corners=2pt, minimum width=25.0cm, minimum height=0.9cm]
+      (db) at (\xc,-9.7)
+      {TimescaleDB (schema \texttt{zoo}: previsioni, esiti, punteggi, quote, puntate)
+       \quad$\cdot$\quad pianificatore del servizio \quad$\cdot$\quad Grafana e sito};
+\draw[back] (val.south) -- (val.south |- db.north);
+\end{tikzpicture}}
+\caption{Struttura logica dei moduli. Le frecce piene sono i flussi prima delle partite
+di una giornata; la freccia tratteggiata in alto riporta gli esiti dopo la giornata.
+Ogni modulo legge e scrive nel database comune, in basso. Colori: fonti (grigio), dati
+(azzurro), modelli e previsione (verde), decisione (arancio), contabilità e valutazione
+(viola).}
+\label{fig:moduli}
+\end{figure}
+\end{landscape}}
+
+\subsection{I moduli}
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright}p{2.6cm}>{\raggedright}p{4.0cm}>{\raggedright}p{4.3cm}>{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+Modulo & Ingressi & Uscite & Nel progetto\\
+\midrule
+Dati giocatori & voti, listone, probabili & tabella giocatore--partita: stato, minuti, gol & in parte (voti, listone); minuti mancanti\\
+Contesto squadra & risultati, calendario & $\mu_{s,t}$, matrice dei risultati & sì (Dixon-Coles)\\
+Raccolta quote & fornitori, bookmaker & quote con data e ora & no\\
+Modello minuti & probabili, minuti recenti & $\pi^{(c)}_{i,t}$, minuti & no\\
+Modello tasso & storia, $Q_i$, esposizioni & priori \eqref{eq:prior}, posteriori \eqref{eq:posterior} & no\\
+Previsore & minuti, tasso, contesto & $p_{i,t}$, $F^{(t)}_i$, scenari & no\\
+Monitor & $F^{(0)}_i$, totali, esposizioni & $u_{i,t}$, controllo del pool & no\\
+Mercato & quote, esiti passati & $p^{\mathrm{mkt}}$, aggio & no\\
+Vantaggio & $p$, $p^{\mathrm{mkt}}$, quote & $p^c$, $e$, $e^{-}$ & no\\
+Portafoglio & scenari, vantaggi, stato & pool, frazioni $f^*_t$ & no\\
+Registro & puntate, esiti & libro a catena di hash, $W_t$ & come il registro 1X2\\
+Valutazione & tutto & metriche, simulazioni & come il Forecast Zoo\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{I due cicli}
+\paragraph{Ciclo di stagione (prima della prima giornata).} Stima degli iperparametri
+sulle stagioni passate; priori~\eqref{eq:prior} per tutto il listone; distribuzioni
+$F^{(0)}_i$; contributi $\Gamma_{i,1}$; scelta del pool e dei budget di rischio;
+simulazione della stagione per fissare $c$ e $\bar\phi$.
+
+\paragraph{Ciclo di giornata.}
+\begin{enumerate}
+  \item \emph{Prima delle partite} (più volte, fino all'istante di decisione):
+        raccolta di quote e probabili formazioni; previsione $p_{i,t}$ e scenari;
+        vantaggi; soluzione di~\eqref{eq:kelly}; puntate scritte nel registro con data
+        e ora.
+  \item \emph{Dopo le partite}: esiti; liquidazione; aggiornamento dei
+        modelli~\eqref{eq:posterior}; posizioni $u_{i,t}$ e controllo del pool;
+        ribilanciamento.
+\end{enumerate}
+Tutto si appoggia all'infrastruttura del Forecast Zoo: il database TimescaleDB prevede
+già entità di tipo giocatore--partita, il servizio pianifica le esecuzioni e Grafana e
+il sito mostrano lo stato.
+
+%======================================================================
+\section{Estensioni}\label{sec:estensioni}
+\begin{itemize}
+  \item \textbf{Altre statistiche.} Assist, tiri e tiri in porta sono conteggi: stessa
+        struttura~\eqref{eq:poisson} con il loro tasso. Per i tiri la sovradispersione
+        può richiedere una binomiale negativa anche a tasso noto. Le scommesse ``più di
+        $h$'' usano $\P(X > h)$ al posto di $\P(X \ge 1)$.
+  \item \textbf{Mercati stagionali.} Se esistono scommesse sul totale stagionale di un
+        giocatore, $F^{(t)}_i$ dà direttamente la loro probabilità.
+  \item \textbf{Rigori.} Separare il tasso su azione da quello su rigore migliora i
+        rigoristi, per cui il rigore pesa molto.
+\end{itemize}
+
+%======================================================================
+\appendix
+\section{Dimostrazioni}
+
+\subsection{Gamma-Poisson}\label{app:gp}
+Con $\theta \sim \GammaD(a, b)$ e $X \mid \theta \sim \Poisson(\theta w)$,
+\[
+  \P(X = 0) = \int_0^\infty e^{-\theta w}\, \frac{b^{a}}{\Gamma(a)}\, \theta^{a-1} e^{-b\theta}\, d\theta
+  = \left( \frac{b}{b + w} \right)^{a},
+\]
+da cui~\eqref{eq:pmatch}. Per osservazioni $x_u$ con esposizioni $w_u$ la
+verosimiglianza è proporzionale a $\theta^{S} e^{-\theta E}$, con $S = \sum_u x_u$ ed
+$E = \sum_u w_u$; moltiplicata per la densità Gamma dà~\eqref{eq:posterior}. Una mistura Gamma di Poisson è una binomiale negativa,
+da cui~\eqref{eq:totale} e~\eqref{eq:progresso}.
+
+\emph{Proposizione~\ref{prop:monotonia}.} $a/b$ cresce con $S$ e cala con $E$. La
+funzione $1 - (b/(b+w))^{a}$ cresce con $a$ (la base è in $(0,1)$) e cala con $b$
+(la base cresce con $b$).
+
+\subsection{Coerenza fra squadra e giocatori}
+\emph{Proposizione~\ref{prop:thinning}.} Dato $G = g$, il vettore dei gol attribuiti
+(compresa la quota residua) è multinomiale. La funzione generatrice congiunta è
+$\E\bigl[ \prod_i z_i^{X_i} \bigr] = \exp\bigl( \mu \sum_i \omega_i (z_i - 1) \bigr)$,
+prodotto di funzioni generatrici di Poisson di media $\mu\,\omega_i$.
+
+\subsection{Calibrazione}
+\emph{Proposizione~\ref{prop:pit}.} Per una variabile discreta con funzione di
+ripartizione $\Phi$, la trasformata randomizzata $\Phi(S-1) + V[\Phi(S) - \Phi(S-1)]$ è
+uniforme se $S$ ha davvero distribuzione $\Phi$ e $V$ è uniforme
+indipendente~\cite{czado}.
+
+\subsection{Kelly e regola a recupero}
+\emph{Proposizione~\ref{prop:kelly}.} Con probabilità di annullamento $v$ la crescita è
+$(1 - v)\bigl[ p\ln(1 + f(o-1)) + (1-p)\ln(1-f) \bigr]$, concava in $f$, con lo stesso
+massimo per ogni $v < 1$: $f^* = (p\,o - 1)/(o-1)$. Al secondo ordine,
+$G(f) \approx f\,\E[R] - \tfrac{1}{2} f^2\,\E[R^2]$: massimo
+$e^2 / (2\,\E[R^2])$ in $f \approx e/\E[R^2]$, e $G > 0$ solo per
+$0 < f < 2e/\E[R^2]$. Con $f = c\,f^*$ si ottiene $c(2-c)$ volte il massimo.
+
+\emph{Proposizione~\ref{prop:recupero}.} $L_{k+1} = L_k + (L_k + g)/(o-1) = \rho L_k + g/(o-1)$,
+con $L_0 = 0$; il punto fisso è $-g$, quindi $L_k = g(\rho^k - 1)$. Il budget regge
+finché $L_k \le W$.
+
+\subsection{Nessuna regola di puntata crea vantaggio}
+\emph{Teorema~\ref{teo:nessunsistema}.} Sia
+$D_t = \sum_i s_{i,t}\bigl( R_{i,t} - \E[R_{i,t} \mid \F_t] \bigr)$. Le puntate sono
+note in $\F_t$, quindi $\E[D_t \mid \F_t] = 0$: $\sum_{u \le t} D_u$ è una martingala a
+incrementi limitati. Con $\tau \le T$ il teorema d'arresto opzionale~\cite{williams} dà
+$\E\bigl[ \sum_{t \le \tau} D_t \bigr] = 0$, e~\eqref{eq:edge} conclude.
+
+\begin{thebibliography}{9}
+\bibitem{czado} C.~Czado, T.~Gneiting, L.~Held (2009). Predictive model assessment for
+  count data. \emph{Biometrics} 65(4), 1254--1261.
+\bibitem{dixoncoles} M.~J.~Dixon, S.~G.~Coles (1997). Modelling association football
+  scores and inefficiencies in the football betting market. \emph{Journal of the Royal
+  Statistical Society C} 46(2), 265--280.
+\bibitem{gneiting} T.~Gneiting, A.~E.~Raftery (2007). Strictly proper scoring rules,
+  prediction, and estimation. \emph{Journal of the American Statistical Association}
+  102(477), 359--378.
+\bibitem{hakansson} N.~H.~Hakansson (1971). On optimal myopic portfolio policies, with
+  and without serial correlation of yields. \emph{Journal of Business} 44(3), 324--334.
+\bibitem{kelly} J.~L.~Kelly (1956). A new interpretation of information rate.
+  \emph{Bell System Technical Journal} 35(4), 917--926.
+\bibitem{westharrison} M.~West, J.~Harrison (1997). \emph{Bayesian Forecasting and
+  Dynamic Models}, 2ª ed. Springer.
+\bibitem{williams} D.~Williams (1991). \emph{Probability with Martingales}. Cambridge
+  University Press.
+\end{thebibliography}
+
+\end{document}

@@ -145,6 +145,16 @@ def _kickoffs(prob: Optional[pd.DataFrame]) -> dict:
     return {(r.casa, r.ospite): r.calcio_inizio for r in k.itertuples() if pd.notna(r.calcio_inizio)}
 
 
+def _kickoffs_fixtures(fixtures: Optional[pd.DataFrame]) -> dict:
+    """Orari dal file delle prossime partite di football-data (nomi già normalizzati).
+    Servono quando le probabili non si scaricano: senza orario non si può
+    sapere se una partita è già iniziata."""
+    if fixtures is None or fixtures.empty or "kickoff" not in fixtures:
+        return {}
+    k = fixtures.dropna(subset=["kickoff"]).drop_duplicates(["home", "away"])
+    return {(r.home, r.away): pd.Timestamp(r.kickoff) for r in k.itertuples()}
+
+
 def prossime_giornate(cal_df: pd.DataFrame, played: pd.DataFrame, resolve) -> list:
     """Giornate con partite da giocare, fino alla prima ancora intera.
 
@@ -178,6 +188,7 @@ def registra_previsioni(R: Registro, predictor, cal_df: pd.DataFrame, season: st
         parti.append(p_md[p_md["Risultato"].isna()].assign(giornata=md))
     pred = pd.concat(parti, ignore_index=True)
     ko = _kickoffs(prob)
+    ko_fx = _kickoffs_fixtures(getattr(predictor, "fixtures", None))
     ultime = {}
     for r in R.di_tipo("previsione"):
         ultime[(r["stagione"], r["casa"], r["ospite"])] = r
@@ -187,6 +198,8 @@ def registra_previsioni(R: Registro, predictor, cal_df: pd.DataFrame, season: st
     for r in pred.to_dict("records"):
         casa, ospite = predictor._name(r["Casa"]), predictor._name(r["Trasferta"])
         kick = ko.get((r["Casa"], r["Trasferta"]))
+        if kick is None:
+            kick = ko_fx.get((casa, ospite))
         if kick is not None and now >= kick.tz_convert("UTC"):
             continue                        # già iniziata: troppo tardi
         p = [round(float(r[c]), 5) for c in ("1", "X", "2")]

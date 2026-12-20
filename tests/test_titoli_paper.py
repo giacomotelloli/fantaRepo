@@ -103,8 +103,15 @@ def test_pagina_senza_dati(tmp_path, monkeypatch):
     assert dati["stato"].startswith("Giornata 16")
     html = (d / "index.html").read_text(encoding="utf-8")
     assert "dati.json" in html and "quote sono simulate" in html and "Perché queste puntate" in html
-    assert "modello.html" in html and (d / "stile.css").exists()
-    assert "COME È CALIBRATO" in (d / "modello.html").read_text(encoding="utf-8")
+    assert "modello.html" in html and "pipeline.html" in html and (d / "stile.css").exists()
+    # le due pagine interattive usano la scheda comune e le formule disegnate da KaTeX (copiato con le sue cartelle)
+    js = (d / "modello.js").read_text(encoding="utf-8")
+    assert "COME È CALIBRATO" in js and "IL MODELLO MATEMATICO" in js and "Gli strumenti matematici" in js
+    for pag in ("modello.html", "pipeline.html"):
+        testo = (d / pag).read_text(encoding="utf-8")
+        assert "modello.js" in testo and "katex/katex.min.js" in testo
+    assert (d / "katex" / "katex.min.js").exists() and any((d / "katex" / "fonts").glob("*.woff2"))
+    assert isinstance(dati["partite"], dict)
     m = dati["modello"]
     assert m["kelly"]["max_scommesse"] == paper.KP.max_scommesse and m["orari"]["ore_voti"] == paper.vivo.ORE_VOTI
 

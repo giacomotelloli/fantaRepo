@@ -72,6 +72,9 @@ FBREF_STATS_SUFFIX = "/Serie-A-Stats"
 FANTACALCIO_USER = os.getenv("FANTACALCIO_USER", "")
 FANTACALCIO_PASSWORD = os.getenv("FANTACALCIO_PASSWORD", "")
 
+# Quote vere dei bookmaker (titoli): chiave di odds-api.io, solo nel .env
+ODDS_API_IO_KEY = os.getenv("ODDS_API_IO_KEY", "")
+
 # --- Regole di lega (asta) --------------------------------------------------
 
 DEFAULT_BUDGET = int(os.getenv("LEAGUE_BUDGET", "500"))

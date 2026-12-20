@@ -77,7 +77,8 @@ DAL_VIVO, RICOSTRUITA = "dal vivo", "ricostruita"
 COL_GIORNATE = ["giornata", "modo", "decisa", "primo_calcio", "saldo_prima", "n_quote", "escluse_iniziate",
                 "n_titolari", "n_vantaggio", "candidati", "puntate", "puntato", "w_modello",
                 "utile_atteso", "vinte_attese",
-                "regolata", "giocate", "vinte", "annullate", "p_attesa_giocate", "utile", "saldo_dopo"]
+                "regolata", "giocate", "vinte", "annullate", "p_attesa_giocate", "utile", "saldo_dopo",
+                "regolata_il"]          # quando è stata regolata dal vivo (vuoto se ricostruita)
 # kelly_solo: mezza Kelly della puntata da sola; kelly: la frazione scelta sul portafoglio
 # della giornata, con i tetti (tutte e due frazioni del saldo prima della giornata).
 COL_PUNTATE = ["giornata", "id", "nome", "ruolo", "squadra", "avversaria", "casa", "calcio_inizio",
@@ -337,6 +338,7 @@ def regola(stagione: str, log: Callable = print) -> int:
         return 0
     punt = _leggi(stagione, "puntate", COL_PUNTATE)
     n = 0
+    gior["regolata_il"] = gior["regolata_il"].astype(object)
     for i in gior.index[gior["regolata"].fillna(0).astype(int) == 0]:
         g = int(gior.at[i, "giornata"])
         f = vivo._file(stagione, "esiti", g)
@@ -352,6 +354,7 @@ def regola(stagione: str, log: Callable = print) -> int:
         for k, v in r.items():
             gior.at[i, k] = v
         gior.at[i, "saldo_dopo"] = round(float(gior.at[i, "saldo_prima"]) + r["utile"], 2)
+        gior.at[i, "regolata_il"] = _iso(pd.Timestamp.now(tz="UTC"))
         n += 1
         log(f"[paper] giornata {g} regolata: {r['vinte']} vinte su {r['giocate']} in campo, "
             f"{r['annullate']} annullate, utile {r['utile']:+.2f} € (atteso "
@@ -463,15 +466,38 @@ def _record(df: pd.DataFrame) -> list:
     return json.loads(df.to_json(orient="records", force_ascii=False)) if len(df) else []
 
 
-def _giornate_pagina(stagione: str) -> list:
-    """Le giornate; quelle da regolare con l'ultima partita e l'ora dei voti."""
+def _calendario_pagina(stagione: str, fino: int) -> tuple:
+    """(partite per giornata con l'orario, {giornata: (ultima partita, voti dal)}) fino alla giornata fino.
+    Vuoti se calendario o football-data non si leggono: la pagina si scrive lo stesso."""
+    try:
+        cal = load_calendar(dati.HISTORY_DIR / f"seriea_calendar_{dati._tag(stagione)}.xlsx")
+        o = vivo.orari(stagione)
+    except Exception as e:
+        log_.warning(f"[paper] calendario per la pagina non disponibile: {e}")
+        return {}, {}
+    cal = cal[cal["matchday"] <= fino]
+    j = cal.merge(o, left_on=["team1", "team2"], right_on=["home", "away"], how="left")
+    partite, voti = {}, {}
+    for g, d in j.groupby("matchday"):
+        partite[int(g)] = [{"casa": r.team1, "trasferta": r.team2,
+                            "inizio": _iso(pd.Timestamp(r.kickoff), "minutes") if pd.notna(r.kickoff) else None}
+                           for r in d.sort_values("kickoff").itertuples()]
+        fine, _ = vivo._fine(cal[cal["matchday"] == g], o)
+        if fine is not None:
+            voti[int(g)] = (fine, fine + pd.Timedelta(hours=vivo.ORE_VOTI))
+    return partite, voti
+
+
+def _giornate_pagina(stagione: str) -> tuple:
+    """(giornate con l'ultima partita e l'ora da cui si cercano i voti, partite per giornata)."""
     righe = _record(_leggi(stagione, "giornate", COL_GIORNATE).sort_values("giornata"))
+    fino = max((int(r["giornata"]) for r in righe), default=0) + 1
+    partite, voti = _calendario_pagina(stagione, fino)
     for r in righe:
-        if r.get("regolata") != 1:
-            fine, dal = attesa_voti(stagione, int(r["giornata"]))
-            r["ultima_partita"] = _iso(fine, "minutes") if fine is not None else None
-            r["voti_dal"] = _iso(dal, "minutes") if dal is not None else None
-    return righe
+        fine, dal = voti.get(int(r["giornata"]), (None, None))
+        r["ultima_partita"] = _iso(fine, "minutes") if fine is not None else None
+        r["voti_dal"] = _iso(dal, "minutes") if dal is not None else None
+    return righe, partite
 
 
 def _stimati(stagione: str) -> dict:
@@ -516,24 +542,28 @@ def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> P
     """Scrive dati.json e copia i file del sito (fantarepo/titoli/sito/) nella cartella della pagina."""
     ora = ora if ora is not None else pd.Timestamp.now(tz="UTC")
     d = cartella_pagina()
+    giornate, partite = _giornate_pagina(stagione)
     out = {
         "stagione": stagione, "aggiornata": _iso(ora), "stato": stato[:1].upper() + stato[1:],
         "budget": BUDGET, "puntata_minima": PUNTATA_MINIMA, "ora_decisione": ORA_DECISIONE,
         "kelly": {"c": KP.c, "cap_giocatore": KP.cap_giocatore, "cap_squadra": KP.cap_squadra,
                   "cap_giornata": KP.cap_giornata, "p_gioca_min": KP.p_play_min,
                   "n_scenari": N_SCENARI, "quantile_prudente": previsore.ALPHA_PRUDENTE},
-        "giornate": _giornate_pagina(stagione),
+        "giornate": giornate,
+        "partite": partite,
         "puntate": _record(_leggi(stagione, "puntate", COL_PUNTATE)),
         "candidati": _record(_leggi(stagione, "candidati", COL_CANDIDATI)),
         "qualita": _record(qualita(stagione)),
         "modello": modello(stagione),
     }
     _scrivi_file(d / "dati.json", json.dumps(out, ensure_ascii=False))
-    for f in SITO.iterdir():
+    for f in SITO.rglob("*"):              # anche katex/ con i suoi font
         if f.is_file():
-            tmp = d / (f.name + ".tmp")
+            dest = d / f.relative_to(SITO)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(dest.name + ".tmp")
             shutil.copyfile(f, tmp)
-            os.replace(tmp, d / f.name)
+            os.replace(tmp, dest)
     return d
 
 

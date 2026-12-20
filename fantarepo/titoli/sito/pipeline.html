@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giocatori come titoli · la pipeline nel tempo</title>
+<link rel="stylesheet" href="stile.css">
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+.sceglia { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sceglia button, .sceglia select { font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+.sceglia button:disabled { opacity: 0.4; cursor: default; }
+.linea-box { overflow-x: auto; margin-top: 12px; }
+.linea-box svg { display: block; min-width: 860px; width: 100%; height: auto; }
+.t-corsia { fill: var(--ink-2); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.t-giorno { fill: var(--ink-2); font-size: 12px; }
+.giorno-alt { fill: var(--band); }
+.sep-giorno { stroke: var(--grid); stroke-width: 1; }
+.sep-corsia { stroke: var(--grid); stroke-width: 1; }
+.giro { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+.giro-hit { fill: transparent; cursor: default; }
+.adesso { stroke: var(--s2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.t-adesso { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.pill { cursor: pointer; }
+.pill rect { fill: var(--surface); stroke: var(--axis); stroke-width: 1; }
+.pill.prevista rect { stroke-dasharray: 4 3; }
+.pill.prima { opacity: 0.62; }
+.pill:hover rect { stroke: var(--ink-2); }
+.pill:focus { outline: none; }
+.pill:focus-visible rect, .pill.scelta rect { stroke: var(--s1); stroke-width: 2; }
+.pill text { fill: var(--ink); font-size: 12px; }
+.pill .punto { fill: var(--ink-2); stroke: var(--surface); stroke-width: 2; }
+.partita { fill: var(--axis); }
+.partita.puntata { fill: var(--s1); }
+.partita-hit { fill: transparent; cursor: default; }
+.t-puntata { fill: var(--ink); font-size: 12px; }
+.giri-box { margin-top: 18px; display: grid; gap: 16px; }
+.giro-zoom { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; }
+.giro-zoom h3 { margin: 0; font-size: 15px; }
+.giro-zoom .nota { margin-top: 2px; }
+.passi-zoom { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 6px; margin-top: 12px; }
+.passo { font: inherit; text-align: left; min-width: 118px; max-width: 170px; padding: 9px 11px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+.passo b { display: block; font-size: 14px; }
+.passo span { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.35; }
+.passo:hover { border-color: var(--ink-2); }
+.passo[aria-pressed="true"] { border: 2px solid var(--s1); padding: 8px 10px; }
+.freccia-zoom { align-self: center; color: var(--ink-2); }
+.in-giornata { margin-top: 12px; background: var(--surface-2); border-left: 3px solid var(--s1); border-radius: 8px;
+  padding: 10px 14px; font-size: 14px; line-height: 1.55; }
+.in-giornata b { font-weight: 600; }
+@media (max-width: 600px) {
+  .passi-zoom { flex-direction: column; gap: 4px; }
+  .passo { max-width: none; width: 100%; }
+  .freccia-zoom { align-self: flex-start; margin-left: 18px; transform: rotate(90deg); }
+}
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 13px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.18); max-width: 320px; line-height: 1.45; }
+#tip .tt-t { color: var(--ink-2); margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <nav class="nav" aria-label="Pagine"><a href="./">Portafoglio</a><a href="modello.html">Il modello</a><a href="pipeline.html" aria-current="page">La pipeline nel tempo</a></nav>
+  <div class="testa">
+    <div>
+      <h1>La pipeline nel tempo</h1>
+      <p class="sub">Cosa fa domus, e quando, in una giornata vera · stagione <span id="stagione"></span></p>
+    </div>
+    <p class="stato"><span id="aggiornata"></span></p>
+  </div>
+  <p class="intro">La linea del tempo di una giornata, dai voti della giornata prima a quelli di questa. Ogni blocco è un
+    componente del modello: cliccalo per sapere cosa riceve, cosa fa, come è tarato e cosa produce, con i numeri di quella giornata.</p>
+
+  <section class="card" aria-labelledby="t-linea">
+    <header>
+      <div><h2 id="t-linea">La giornata sulla linea del tempo</h2>
+        <p class="nota" id="nota-linea"></p></div>
+      <div class="sceglia">
+        <button id="prima" type="button">‹ precedente</button>
+        <select id="scelta-g" aria-label="Giornata"></select>
+        <button id="dopo" type="button">successiva ›</button>
+      </div>
+    </header>
+    <div class="linea-box" id="linea"></div>
+    <div class="giri-box" id="giri-zoom"></div>
+  </section>
+
+  <section class="card" id="scheda" aria-live="polite"></section>
+</main>
+<div id="tip" hidden></div>
+</div>
+
+<script src="katex/katex.min.js"></script>
+<script src="modello.js"></script>
+<script>
+"use strict";
+let scelto = null, giornata = null, BLOCCHI = {};
+
+// ------------------------------------------------------------------ ore di Roma
+const TZ = "Europe/Rome";
+const fmtParti = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+function partiRoma(d) {
+  const o = {};
+  for (const p of fmtParti.formatToParts(d)) o[p.type] = p.value;
+  return { y: +o.year, m: +o.month, d: +o.day, hh: +o.hour % 24, mm: +o.minute };
+}
+function daRoma(y, m, d, hh, mm) {
+  const voluto = Date.UTC(y, m - 1, d, hh, mm);
+  let t = voluto;
+  for (let i = 0; i < 3; i++) {
+    const p = partiRoma(new Date(t));
+    t -= Date.UTC(p.y, p.m - 1, p.d, p.hh, p.mm) - voluto;
+  }
+  return new Date(t);
+}
+const mezzanotte = d => { const p = partiRoma(d); return daRoma(p.y, p.m, p.d, 0, 0); };
+const giornoDopo = d => { const p = partiRoma(d), u = new Date(Date.UTC(p.y, p.m - 1, p.d + 1));
+  return daRoma(u.getUTCFullYear(), u.getUTCMonth() + 1, u.getUTCDate(), 0, 0); };
+const GIRI = () => (((D.modello || {}).orari || {}).giri || "08:40,12:10,16:10,19:40").split(",").map(x => x.trim().split(":").map(Number));
+function giriFra(a, b) {
+  const out = [];
+  for (let g = mezzanotte(a); g <= b; g = giornoDopo(g)) {
+    const p = partiRoma(g);
+    for (const [hh, mm] of GIRI()) { const t = daRoma(p.y, p.m, p.d, hh, mm); if (t >= a && t <= b) out.push(t); }
+  }
+  return out.sort((x, y) => x - y);
+}
+const primoGiroDopo = t => giriFra(t, new Date(t.getTime() + 3 * 864e5))[0] || t;
+const ora = d => d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const giornoCorto = d => d.toLocaleDateString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: TZ });
+
+// ------------------------------------------------------------------ tooltip
+const tip = $("#tip");
+function mostra(ev, titolo, righe) {
+  tip.replaceChildren(h("div", { class: "tt-t" }, titolo), ...righe.map(r => h("div", null, r)));
+  tip.hidden = false;
+  const b = tip.getBoundingClientRect(), x = ev.clientX + 14, y = ev.clientY + 14;
+  tip.style.left = Math.max(8, x + b.width > innerWidth - 8 ? ev.clientX - b.width - 14 : x) + "px";
+  tip.style.top = Math.max(8, y + b.height > innerHeight - 8 ? ev.clientY - b.height - 14 : y) + "px";
+}
+const nascondi = () => { tip.hidden = true; };
+
+// ------------------------------------------------------------------ i tempi di una giornata
+function tempi(n) {
+  const g = D.giornate.find(x => x.giornata === n), prev = D.giornate.find(x => x.giornata === n - 1);
+  const partite = (D.partite || {})[String(n)] || [];
+  const inizi = partite.filter(p => p.inizio).map(p => new Date(p.inizio));
+  const decisa = new Date(g.decisa);
+  const primo = g.primo_calcio ? new Date(g.primo_calcio) : (inizi.length ? new Date(Math.min(...inizi)) : decisa);
+  const ultima = g.ultima_partita ? new Date(g.ultima_partita) : (inizi.length ? new Date(Math.max(...inizi)) : primo);
+  const votiDal = g.voti_dal ? new Date(g.voti_dal) : new Date(ultima.getTime() + 14 * 36e5);
+  const regolata = g.regolata === 1;
+  const reg = g.regolata_il ? new Date(g.regolata_il) : primoGiroDopo(votiDal);
+  const regVera = !!g.regolata_il;
+  let pReg = null, pRegVera = false;
+  if (prev && prev.regolata === 1) {
+    pRegVera = !!prev.regolata_il;
+    pReg = prev.regolata_il ? new Date(prev.regolata_il) : primoGiroDopo(new Date(prev.voti_dal || prev.decisa));
+  }
+  return { g, prev, partite, decisa, primo, ultima, votiDal, regolata, reg, regVera, pReg, pRegVera };
+}
+
+// ------------------------------------------------------------------ la linea del tempo
+const CORSIE = [["giri", "GIRI DI DOMUS", 30], ["dati", "DATI", 44], ["stime", "STIME", 44], ["decisione", "DECISIONE", 44],
+  ["partite", "PARTITE", 0], ["esito", "ESITO", 44]];
+
+function linea() {
+  const T = tempi(giornata), g = T.g, box = $("#linea");
+  const adesso = new Date();
+  let a = new Date(Math.min(T.decisa, T.primo) - 10 * 36e5);
+  if (T.pReg && T.decisa - T.pReg < 4 * 864e5) a = new Date(Math.min(a, T.pReg - 4 * 36e5));
+  let b = new Date(T.reg.getTime() + 6 * 36e5);
+  a = mezzanotte(a); b = giornoDopo(new Date(b.getTime() - 1));
+  const W = Math.max(860, box.clientWidth || 860), mL = 118, mR = 16, top = 26;
+  const x = t => mL + (t - a) / (b - a) * (W - mL - mR);
+  // regolamento e conto stanno uno dopo l'altro: se non c'è posto a destra si allunga la finestra di un giorno
+  const largo = 18 + `Regolamento ${giornata}ª`.length * 6.6 + 6 + 18 + 5 * 6.6;
+  for (let i = 0; i < 3 && x(T.reg) + largo > W - 4; i++) b = giornoDopo(b);
+
+  // le partite in righe che non si sovrappongono (con lo spazio per l'etichetta delle puntate)
+  const punt = D.puntate.filter(p => p.giornata === giornata);
+  const conPuntate = p => punt.filter(q => (q.casa ? `${q.squadra}|${q.avversaria}` : `${q.avversaria}|${q.squadra}`) === `${p.casa}|${p.trasferta}`);
+  const etichetta = p => conPuntate(p).map(q => `${q.nome}${esitoBreve(q, T.regolata)}`).join(", ");
+  const righe = [], barre = [];
+  for (const p of T.partite.filter(p => p.inizio).sort((u, v) => new Date(u.inizio) - new Date(v.inizio))) {
+    const x0 = x(new Date(p.inizio)), x1 = Math.max(x(new Date(new Date(p.inizio).getTime() + 2 * 36e5)), x0 + 5);
+    const et = etichetta(p), fine = x1 + (et ? 8 + et.length * 6.4 : 4);
+    let r = righe.findIndex(f => f < x0 - 2);
+    if (r < 0) { r = righe.length; righe.push(0); }
+    righe[r] = fine;
+    barre.push({ p, x0, x1, r, et });
+  }
+  const hPartite = Math.max(1, righe.length) * 16 + 16;
+  const Y = {}; let y = top;
+  for (const [k, , hh] of CORSIE) { Y[k] = [y, k === "partite" ? hPartite : hh]; y += Y[k][1]; }
+  const H = y + 8;
+
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": `Linea del tempo della ${nG(giornata)}` });
+  // giorni
+  let alt = false;
+  for (let d = a; d < b; d = giornoDopo(d)) {
+    const e = giornoDopo(d), xa = x(d), xb = x(e);
+    if (alt) s("rect", { x: xa, y: top, width: xb - xa, height: H - top - 8, class: "giorno-alt" }, svg);
+    s("line", { x1: xa, x2: xa, y1: top - 4, y2: H - 8, class: "sep-giorno" }, svg);
+    testo(svg, (xa + xb) / 2, 16, giornoCorto(d), "t-giorno", "middle");
+    alt = !alt;
+  }
+  for (const [k, nome] of CORSIE) {
+    const [yy, hh] = Y[k];
+    s("line", { x1: 0, x2: W, y1: yy + hh, y2: yy + hh, class: "sep-corsia" }, svg);
+    testo(svg, 8, yy + Math.min(hh, 44) / 2 + 4, nome, "t-corsia");
+  }
+  // giri di domus
+  const [yg, hg] = Y.giri;
+  for (const t of giriFra(a, b)) {
+    const xx = x(t);
+    s("line", { x1: xx, x2: xx, y1: yg + 8, y2: yg + hg - 8, class: "giro" }, svg);
+    const hit = s("rect", { x: xx - 5, y: yg + 2, width: 10, height: hg - 4, class: "giro-hit" }, svg);
+    hit.addEventListener("pointermove", ev => mostra(ev, `Giro di domus · ${giornoCorto(t)} ${ora(t)}`,
+      [t > adesso ? "In programma." : "Aggiorna risultati e orari; se è il momento decide la giornata o la regola con i voti."]));
+    hit.addEventListener("pointerleave", nascondi);
+  }
+  // partite
+  const [yp] = Y.partite;
+  for (const { p, x0, x1, r, et } of barre) {
+    const yy = yp + 10 + r * 16, cp = conPuntate(p);
+    s("rect", { x: x0, y: yy, width: x1 - x0, height: 8, rx: 3, class: "partita" + (cp.length ? " puntata" : "") }, svg);
+    if (et) testo(svg, x1 + 6, yy + 8, et, "t-puntata");
+    const hit = s("rect", { x: x0 - 3, y: yy - 4, width: x1 - x0 + 6, height: 16, class: "partita-hit" }, svg);
+    hit.addEventListener("pointermove", ev => mostra(ev, `${p.casa} – ${p.trasferta}`, [quando(p.inizio),
+      ...cp.map(q => `${q.nome}: ${eur.format(q.puntata)} a ${num(q.quota)} · ${esitoLungo(q, T.regolata)}`)]));
+    hit.addEventListener("pointerleave", nascondi);
+  }
+  // i blocchi
+  BLOCCHI = blocchi(T);
+  const fine = {};
+  for (const bl of Object.values(BLOCCHI).filter(v => v.corsia).sort((u, v) => u.t - v.t)) {
+    const [yy, hh] = Y[bl.corsia];
+    if (bl.t < a || bl.t > b) continue;
+    const xt = x(bl.t), w = 18 + bl.testo.length * 6.6;
+    let xx = Math.max(xt, (fine[bl.corsia] || 0) + 6);
+    if (xx + w > W - 4) xx = W - 4 - w;
+    fine[bl.corsia] = xx + w;
+    const gr = s("g", { class: "pill" + (bl.prevista ? " prevista" : "") + (bl.prima ? " prima" : ""), tabindex: 0, role: "button",
+      "data-b": bl.k, "aria-label": `${bl.testo}, ${quando(bl.t.toISOString())}` }, svg);
+    s("rect", { x: xx, y: yy + (hh - 24) / 2, width: w, height: 24, rx: 12 }, gr);
+    testo(gr, xx + 14, yy + hh / 2 + 4, bl.testo);
+    s("circle", { cx: xt, cy: yy + hh / 2, r: 4, class: "punto" }, gr);
+    gr.addEventListener("click", () => scegliBlocco(bl.k, true));
+    gr.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); scegliBlocco(bl.k, true); } });
+    gr.addEventListener("pointermove", ev => mostra(ev, `${quando(bl.t.toISOString())}${bl.prevista ? " · previsto" : ""}`, [bl.testo]));
+    gr.addEventListener("pointerleave", nascondi);
+  }
+  if (adesso > a && adesso < b) {
+    const xa = x(adesso);
+    s("line", { x1: xa, x2: xa, y1: top - 2, y2: H - 8, class: "adesso" }, svg);
+    testo(svg, xa + 4, top + 10, "adesso", "t-adesso");
+  }
+  box.replaceChildren(svg);
+  // sul telefono la linea scorre: si parte dalla decisione
+  if (box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, x(T.decisa) / W * box.scrollWidth - 40);
+
+  $("#nota-linea").textContent = (g.modo === "ricostruita"
+    ? "Giornata ricostruita: la pipeline non girava ancora, gli orari sono quelli che avrebbe seguito. "
+    : "Giornata dal vivo. ") + "Le barre sono le partite (blu quelle con una puntata); i trattini in alto sono i giri di domus." +
+    (T.regolata && !T.regVera ? " Il regolamento è al primo giro dopo l'uscita dei voti." : "") +
+    (!T.regolata ? " I blocchi tratteggiati sono previsti." : "");
+}
+
+function esitoBreve(q, reg) {
+  if (!reg || q.entrato == null) return "";
+  return !q.entrato ? " – annullata" : q.segna ? " ✓ vinta" : " ✕ persa";
+}
+function esitoLungo(q, reg) {
+  if (!reg || q.entrato == null) return "da regolare";
+  return !q.entrato ? "annullata, non è entrato" : q.segna ? `vinta, ${eurS.format(q.utile)}` : `persa, ${eurS.format(q.utile)}`;
+}
+
+// ------------------------------------------------------------------ i blocchi della giornata, con i numeri
+function blocchi(T) {
+  const g = T.g, n = g.giornata, k = D.kelly, reg = T.regolata;
+  const punt = D.puntate.filter(p => p.giornata === n), nomi = punt.map(p => p.nome).join(", ");
+  const B = {};
+  const add = (chiave, o) => { B[chiave] = { k: chiave, ...o }; };
+  if (T.pReg) {
+    const p = T.g && D.giornate.find(x => x.giornata === n - 1);
+    add("voti-prima", { corsia: "dati", t: T.pReg, testo: `Voti ${n - 1}ª`, id: "voti", prima: true,
+      nota: `I voti della ${nG(n - 1)}: chiudono la giornata prima e aggiornano il modello prima di questa.` });
+    add("prev-agg", { corsia: "stime", t: T.pReg, testo: "Previsore aggiornato", id: "previsore", prima: true,
+      nota: `Con i voti della ${nG(n - 1)} il tasso di ogni giocatore e la probabilità che giochi si aggiornano: le previsioni della ${nG(n)} sono pronte.` });
+    add("reg-prima", { corsia: "esito", t: T.pReg, testo: `Regolamento ${n - 1}ª`, id: "regolamento", prima: true,
+      nota: p && p.regolata === 1 ? `La ${nG(n - 1)}: ${p.giocate ? `${p.vinte} vinte su ${p.giocate} in campo, ` : ""}utile ${eurS.format(p.utile)}, saldo ${eur.format(p.saldo_dopo)}: è il saldo con cui si decide la ${nG(n)}.` : "" });
+  }
+  add("decisione", { corsia: "decisione", t: T.decisa, testo: `Decisione ${n}ª`, id: "schedina",
+    nota: `${g.modo === "ricostruita" ? "Ricostruita come" : "Decisa dal vivo"} ${quando(g.decisa)}: ${g.puntate} ${g.puntate === 1 ? "puntata" : "puntate"} per ${eur.format(g.puntato)}${nomi ? ` (${nomi})` : ""}. I passi del giro sono qui sotto.` });
+  add("voti", { corsia: "dati", t: T.reg, testo: `Voti ${n}ª`, id: "voti", prevista: !reg,
+    nota: reg ? (g.puntate ? `I voti della ${nG(n)}: ${g.giocate} giocatori su ${g.puntate} con una puntata sono entrati in campo.` : `I voti della ${nG(n)} servono solo al previsore: nessuna puntata da controllare.`)
+      : `L'ultima partita è ${quando(T.ultima.toISOString())}: i voti si cercano dal ${quando(T.votiDal.toISOString())}.` });
+  add("regolamento", { corsia: "esito", t: T.reg, testo: `Regolamento ${n}ª`, id: "regolamento", prevista: !reg,
+    nota: reg ? `${g.giocate ? `${g.vinte} vinte su ${g.giocate} in campo` : "Nessuna puntata in campo"}${g.annullate ? `, ${g.annullate} annullate` : ""}: utile ${eurS.format(g.utile)} contro ${eurS.format(g.utile_atteso || 0)} atteso.`
+      : `Al primo giro dopo l'uscita dei voti (previsto ${quando(T.reg.toISOString())}).` });
+  add("conto", { corsia: "esito", t: T.reg, testo: "Conto", id: "conto", prevista: !reg,
+    nota: reg ? `Saldo da ${eur.format(g.saldo_prima)} a ${eur.format(g.saldo_dopo)}.` : `Saldo prima della giornata: ${eur.format(g.saldo_prima)}.` });
+
+  // il giro della decisione, passo per passo
+  const n_p = T.partite.length;
+  const dec = [
+    ["risultati", `${n_p} partite, la prima ${quando(T.primo.toISOString())}`,
+      `Alle ${ora(T.decisa)} le partite della ${nG(n)} vanno da ${quando(T.primo.toISOString())} a ${quando(T.ultima.toISOString())}.` + (g.escluse_iniziate ? ` ${g.escluse_iniziate} giocatori erano in partite già iniziate.` : " Nessuna era già iniziata.")],
+    ["dixon", `gol attesi di ${2 * n_p} squadre`, `Rating stimati con le partite giocate fino a quel momento; per ogni partita della ${nG(n)} i gol attesi delle due squadre e la matrice dei punteggi.`],
+    ["previsore", g.n_titolari != null ? `${g.n_titolari} giocano almeno al ${pct.format(k.p_gioca_min)}` : "probabilità per il listone", "Probabilità di segnare e di giocare per ogni giocatore, con i voti fino alla giornata prima."],
+    ["quote", g.n_quote != null ? `${g.n_quote} giocatori quotati` : "quote", g.n_quote != null ? `Il bookmaker simulato quota ${g.n_quote} giocatori.` : ""],
+    ["combinatore", g.w_modello != null ? `peso del modello ${pct.format(g.w_modello)}` : "modello + mercato",
+      g.n_vantaggio != null ? `Peso del modello ${pct.format(g.w_modello)}; ${g.n_vantaggio} giocatori con vantaggio positivo.` : ""],
+    ["selezione", `${g.candidati} candidati`, g.n_vantaggio != null ? `Di ${g.n_vantaggio} con vantaggio positivo, ${g.candidati} lo tengono anche con la stima prudente.` : ""],
+    ["scenari", `${(k.n_scenari || 2000).toLocaleString("it-IT")} giornate simulate`, `Le ${g.candidati} puntate possibili simulate insieme sulle partite della ${nG(n)}.`],
+    ["kelly", `${g.puntate} ${g.puntate === 1 ? "puntata" : "puntate"}, ${pct1.format(g.puntato / g.saldo_prima)} del saldo`,
+      `Sul saldo di ${eur.format(g.saldo_prima)}: tetto per giocatore ${eur.format(k.cap_giocatore * g.saldo_prima)}.`],
+    ["schedina", `${eur.format(g.puntato)}${nomi ? ` · ${nomi}` : ""}`, `La schedina della ${nG(n)}: ${punt.map(p => `${p.nome} ${eur.format(p.puntata)} a ${num(p.quota)}`).join("; ") || "nessuna puntata"}.`],
+  ];
+  dec.forEach(([id, sub, nota]) => add("d-" + id, { giro: "decisione", id, sub, nota }));
+  const vuota = !g.puntate;
+  const vot = [
+    ["voti", !reg ? `dal ${quando(T.votiDal.toISOString())}` : vuota ? "nessuna puntata da controllare" : `${g.giocate} su ${g.puntate} in campo`, B.voti.nota],
+    ["regolamento", !reg ? "in attesa" : vuota ? "niente da regolare" : `${g.vinte} vinte, ${eurS.format(g.utile)}`, B.regolamento.nota],
+    ["conto", reg ? `saldo ${eur.format(g.saldo_dopo)}` : `ora ${eur.format(g.saldo_prima)}`, B.conto.nota],
+    ["previsore", `pronto per la ${n + 1}ª`, `Con i voti della ${nG(n)} il previsore aggiorna i tassi e prepara la ${nG(n + 1)}.`],
+  ];
+  vot.forEach(([id, sub, nota]) => add("v-" + id, { giro: "voti", id, sub, nota }));
+  const md = D.modello || {};
+  const st = [
+    ["listone", "quotazioni d'estate", "Il listone con le quotazioni dà a ogni giocatore il punto di partenza."],
+    ["priori", (md.priori || {}).stagione_stima ? `stimate sulla ${md.priori.stagione_stima}` : "tasso di partenza per ruolo", "Le stime di partenza valgono per tutta la stagione: le giornate le aggiornano, ma non si ristimano."],
+    ["previsore", n === 1 ? "solo i priori, nessun voto" : `${n - 1} giornate di voti`,
+      n === 1 ? "Alla 1ª giornata il previsore ha solo i priori: nessun voto della stagione." : `Alla ${nG(n)} il previsore usa i priori più i voti di ${n - 1} giornate.`],
+  ];
+  st.forEach(([id, sub, nota]) => add("s-" + id, { giro: "stagione", id, sub, nota }));
+  return B;
+}
+
+function giriZoom() {
+  const T = tempi(giornata), box = $("#giri-zoom");
+  const strip = (giro, titolo, nota) => h("div", { class: "giro-zoom" }, h("h3", null, titolo), h("p", { class: "nota" }, nota),
+    h("div", { class: "passi-zoom" }, Object.values(BLOCCHI).filter(b => b.giro === giro).flatMap((b, i) => [
+      i ? h("span", { class: "freccia-zoom", "aria-hidden": "true" }, "→") : null,
+      h("button", { class: "passo", "data-b": b.k, "aria-pressed": "false", onclick: () => scegliBlocco(b.k, true) },
+        h("b", null, M[b.id].titolo), h("span", null, b.sub))])));
+  box.replaceChildren(
+    strip("decisione", `Il giro della decisione · ${quando(T.g.decisa)}`,
+      "Tutto in un giro di domus, in meno di un minuto: dalle partite in programma alla schedina."),
+    strip("voti", `Il giro dei voti · ${quando(T.reg.toISOString())}${T.regolata ? "" : " (previsto)"}`,
+      "Quando escono i voti: la giornata si chiude, il saldo cambia, il modello impara."),
+    strip("stagione", "Prima della stagione · una volta l'anno",
+      "Fuori dalla linea del tempo: le stime di partenza, fatte prima della 1ª giornata."));
+}
+
+// ------------------------------------------------------------------ selezione
+function scegliBlocco(chiave, scorri) {
+  const bl = BLOCCHI[chiave];
+  if (!bl) return;
+  scelto = chiave;
+  document.querySelectorAll("[data-b]").forEach(e => {
+    const on = e.dataset.b === chiave;
+    if (e.tagName === "BUTTON") e.setAttribute("aria-pressed", String(on)); else e.classList.toggle("scelta", on);
+  });
+  const extra = bl.nota ? h("div", { class: "in-giornata" }, h("b", null, `Nella ${nG(giornata)}: `), bl.nota) : null;
+  scheda($("#scheda"), bl.id, extra);
+  if (scorri) {
+    const r = $("#scheda").getBoundingClientRect();
+    if (r.top > innerHeight * 0.6 || r.top < 0) $("#scheda").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+// i bottoni dentro la scheda (da / a) aprono un componente senza giornata
+function seleziona(id, scorri) {
+  const k = Object.values(BLOCCHI).find(b => b.id === id && b.giro === "decisione")
+    || Object.values(BLOCCHI).find(b => b.id === id);
+  if (k) return scegliBlocco(k.k, scorri);
+  scelto = null;
+  document.querySelectorAll("[data-b]").forEach(e => { e.classList.remove("scelta"); if (e.tagName === "BUTTON") e.setAttribute("aria-pressed", "false"); });
+  scheda($("#scheda"), id);
+  if (scorri) $("#scheda").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function vai(n) {
+  const elenco = D.giornate.map(g => g.giornata).sort((a, b) => a - b);
+  if (!elenco.includes(n)) return;
+  giornata = n;
+  history.replaceState(null, "", "#g" + n);
+  const i = elenco.indexOf(n);
+  $("#prima").disabled = i <= 0;
+  $("#dopo").disabled = i >= elenco.length - 1;
+  $("#scelta-g").value = String(n);
+  linea(); giriZoom();
+  const prima = scelto && BLOCCHI[scelto] ? scelto : "d-selezione";
+  scegliBlocco(prima, false);
+}
+
+async function carica() {
+  try {
+    D = window.DATI || await (await fetch("dati.json?t=" + Date.now(), { cache: "no-store" })).json();
+  } catch (e) {
+    $("#aggiornata").textContent = "Dati non disponibili: " + e.message;
+    return;
+  }
+  $("#stagione").textContent = D.stagione;
+  $("#aggiornata").textContent = "Dati di " + quando(D.aggiornata);
+  M = moduli();
+  const elenco = D.giornate.map(g => g.giornata).sort((a, b) => a - b);
+  if (!elenco.length) { $("#linea").replaceChildren(h("p", { class: "vuota" }, "Nessuna giornata decisa ancora.")); return; }
+  $("#scelta-g").replaceChildren(...elenco.map(n => h("option", { value: String(n) }, nG(n))));
+  $("#scelta-g").addEventListener("change", ev => vai(+ev.target.value));
+  $("#prima").addEventListener("click", () => vai(elenco[elenco.indexOf(giornata) - 1]));
+  $("#dopo").addEventListener("click", () => vai(elenco[elenco.indexOf(giornata) + 1]));
+  const dalHash = parseInt((location.hash.match(/^#g(\d+)$/) || [])[1], 10);
+  vai(elenco.includes(dalHash) ? dalHash : elenco[elenco.length - 1]);
+}
+let attesa;
+addEventListener("resize", () => { clearTimeout(attesa); attesa = setTimeout(() => { if (giornata) { linea(); if (scelto) scegliBlocco(scelto, false); } }, 150); });
+carica();
+</script>
+</body>
+</html>

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giocatori come titoli · simulazione in paper</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --surface-2: #f2f2f2; --band: rgba(11,11,11,0.035);
+  --ink: #191919; --ink-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --s1: #257de0; --s2: #f47230;
+  --good: #0aac23; --critical: #dc3c3d; --neutral: #9c9c9c; --up: #006c10; --down: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #222222; --band: rgba(255,255,255,0.04);
+    --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --up: #53c556; --down: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+.viz-root { background: var(--page); color: var(--ink); min-height: 100vh;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+h3 { font-size: 20px; margin: 0; }
+p { margin: 0; }
+.sub, .nota, .vuoto { color: var(--ink-2); }
+.nota { font-size: 14px; }
+.vuoto { padding: 24px 0; font-size: 14px; }
+.testa { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: end; justify-content: space-between; }
+.stato { font-size: 14px; color: var(--ink-2); text-align: right; }
+.stato b { color: var(--ink); font-weight: 600; }
+.avviso { margin-top: 16px; font-size: 14px; color: var(--ink-2); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.avviso summary { cursor: pointer; color: var(--ink); }
+.avviso summary b { font-weight: 600; }
+.avviso p { margin-top: 8px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-top: 16px; }
+.card > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: start; margin-bottom: 12px; }
+.panoramica { display: grid; grid-template-columns: minmax(220px, 1.1fr) 2.4fr; gap: 16px; margin-top: 16px; }
+@media (max-width: 820px) { .panoramica { grid-template-columns: 1fr; } }
+.hero { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.hero .t-nome { font-size: 14px; color: var(--ink-2); }
+.hero .valore { font-size: 52px; font-weight: 600; line-height: 1.1; margin: 6px 0 4px; letter-spacing: -0.02em; }
+.delta { font-size: 14px; font-weight: 600; }
+.delta.su { color: var(--up); } .delta.giu { color: var(--down); }
+.hero .nota { margin-top: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+@media (max-width: 520px) { .tiles { grid-template-columns: 1fr; } }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+.tile .t-nome { font-size: 14px; color: var(--ink-2); }
+.tile .t-val { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tile .t-nota { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.k-linea { width: 18px; height: 0; border-top: 2px solid var(--s1); }
+.k-linea.att { border-top: 2px dashed var(--s2); }
+.k-barra { width: 10px; height: 12px; background: var(--s1); border-radius: 2px 2px 0 0; }
+.k-punto { width: 10px; height: 10px; background: var(--s2); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+.grafico { position: relative; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico svg:focus { outline: 2px solid var(--s1); outline-offset: 4px; border-radius: 6px; }
+.griglia { stroke: var(--grid); stroke-width: 1; }
+.asse { stroke: var(--axis); stroke-width: 1; }
+.t-asse { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.t-zona { fill: var(--ink-2); font-size: 12px; }
+.t-fine { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.t-fine-n { fill: var(--ink-2); font-size: 12px; }
+.banda { fill: var(--band); }
+.l-real { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.l-att { fill: none; stroke: var(--s2); stroke-width: 2; stroke-dasharray: 6 4; stroke-linejoin: round; stroke-linecap: round; }
+.p-real { fill: var(--s1); stroke: var(--surface); stroke-width: 2; }
+.p-att { fill: var(--s2); stroke: var(--surface); stroke-width: 2; }
+.croce { stroke: var(--ink-2); stroke-width: 1; }
+.barra { fill: var(--s1); }
+.colonna:hover .barra, .colonna:focus .barra, .colonna.scelta .barra { filter: brightness(1.15); }
+.colonna:focus { outline: none; }
+.colonna:focus .sfondo, .colonna.scelta .sfondo { fill: var(--band); }
+.sfondo { fill: transparent; }
+.media { stroke: var(--ink-2); stroke-width: 1; }
+.tabella-vista { margin-top: 10px; font-size: 13px; }
+.tabella-vista summary { cursor: pointer; color: var(--ink-2); }
+.scorre { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: left; white-space: nowrap; vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+tbody tr:last-child td { border-bottom: none; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.piccolo { display: block; font-size: 12px; color: var(--ink-2); }
+.ruolo { font-size: 12px; color: var(--ink-2); margin-left: 4px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: thin; }
+.chip { flex: 0 0 auto; min-width: 74px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.chip.ric { border-style: dashed; }
+.chip:hover { background: var(--surface-2); }
+.chip[aria-pressed="true"] { border: 2px solid var(--s1); padding: 6px 9px; }
+.chip .c-n { font-weight: 600; font-size: 14px; display: block; }
+.chip .c-u { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.det-testa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 6px; }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.det-nav { margin-left: auto; display: flex; gap: 6px; }
+.det-nav button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); cursor: pointer; }
+.det-nav button:disabled { opacity: 0.4; cursor: default; }
+.confronto { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0; margin: 14px 0 18px; max-width: 560px;
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.confronto > div { padding: 7px 12px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+.confronto > div:nth-last-child(-n+3) { border-bottom: none; }
+.confronto .c-h { font-size: 13px; color: var(--ink-2); font-weight: 600; background: var(--surface-2); }
+.confronto .c-l { color: var(--ink-2); font-size: 14px; }
+.confronto .c-v { text-align: right; }
+.esito { display: inline-flex; align-items: center; gap: 6px; }
+.esito i { font-style: normal; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: inline-grid;
+  place-items: center; font-size: 11px; color: #ffffff; background: var(--neutral); }
+.esito.vinta i { background: var(--good); }
+.esito.persa i { background: var(--critical); }
+.su { color: var(--up); } .giu { color: var(--down); }
+.tooltip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 13px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.18); max-width: 320px; }
+.tooltip .tt-t { color: var(--ink-2); margin-bottom: 4px; }
+.tooltip .tt-r { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tooltip .tt-r b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tooltip .tt-r span { color: var(--ink-2); }
+.tt-key { width: 14px; height: 0; border-top: 2px solid var(--s1); flex: none; }
+.tt-key.att { border-top: 2px dashed var(--s2); }
+.tt-key.punto { width: 8px; height: 8px; border: none; border-radius: 50%; background: var(--s2); }
+.tt-key.barra { width: 8px; height: 10px; border: none; border-radius: 2px 2px 0 0; background: var(--s1); }
+footer { margin-top: 28px; font-size: 13px; color: var(--ink-2); max-width: 820px; }
+footer p + p { margin-top: 6px; }
+@media (max-width: 600px) { .hero .valore { font-size: 44px; } .stato { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <div class="testa">
+    <div>
+      <h1>Giocatori come titoli</h1>
+      <p class="sub">Simulazione in paper delle puntate sul gol del giocatore · Serie A <span id="stagione"></span></p>
+    </div>
+    <p class="stato"><span id="aggiornata"></span><br><b id="stato"></b></p>
+  </div>
+
+  <details class="avviso">
+    <summary><b>Le quote sono simulate</b>, gli esiti sono veri. Come funziona</summary>
+    <p>Le quote vengono da un bookmaker finto che segue la stagione ma reagisce alla forma dei giocatori più piano del
+    modello, con il suo margine. Il conto dice quanto rende il modello contro un mercato così, non che un bookmaker
+    vero pagherebbe.</p>
+    <p id="metodo"></p>
+  </details>
+
+  <section class="panoramica" aria-label="Panoramica">
+    <div class="hero">
+      <div class="t-nome">Saldo</div>
+      <div class="valore" id="saldo">–</div>
+      <div class="delta" id="saldo-delta"></div>
+      <p class="nota" id="saldo-nota"></p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="card" aria-labelledby="t-saldo">
+    <header>
+      <div><h2 id="t-saldo">Saldo, realizzato e atteso</h2>
+        <p class="nota">L'atteso somma l'utile che il modello si aspettava dalle puntate fatte, giornata per giornata.</p></div>
+      <div class="legenda"><span><i class="k-linea"></i>Realizzato</span><span><i class="k-linea att"></i>Atteso dal modello</span></div>
+    </header>
+    <div class="grafico" id="ch-saldo"></div>
+    <details class="tabella-vista"><summary>Mostra i valori</summary><div class="scorre" id="tv-saldo"></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="t-succ">
+    <header>
+      <div><h2 id="t-succ">Tasso di successo per giornata</h2>
+        <p class="nota">Puntate vinte su quelle con il giocatore in campo, contro la probabilità di gol attesa per quelle stesse puntate.</p></div>
+      <div class="legenda"><span><i class="k-barra"></i>Realizzato</span><span><i class="k-punto"></i>Atteso dal modello</span></div>
+    </header>
+    <div class="grafico" id="ch-succ"></div>
+    <details class="tabella-vista"><summary>Mostra i valori</summary><div class="scorre" id="tv-succ"></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="t-giornate" id="giornate">
+    <header>
+      <div><h2 id="t-giornate">Giornate</h2>
+        <p class="nota">Scegli una giornata per vedere cosa si aspettava il modello da ogni giocatore e cosa è successo.
+        Bordo tratteggiato: giornata ricostruita.</p></div>
+    </header>
+    <div class="chips" id="chips" role="toolbar" aria-label="Giornate"></div>
+    <div id="dettaglio" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="t-qual" id="qualita" hidden>
+    <header><div><h2 id="t-qual">Qualità delle previsioni</h2>
+      <p class="nota">Su tutti i giocatori entrati in campo, non solo quelli su cui si è puntato. Skill: quanto il Brier
+      del modello è più basso di quello della frequenza di gol del ruolo. Ricostruita: le probabilità che il modello
+      dava prima della giornata; dal vivo: le previsioni salvate prima delle partite.</p></div></header>
+    <div class="scorre" id="tab-qual"></div>
+  </section>
+
+  <footer id="piede"></footer>
+</main>
+<div class="tooltip" id="tip" hidden></div>
+</div>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+const eur = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
+const eurS = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", signDisplay: "exceptZero" });
+const pct = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0 });
+const pct1 = new Intl.NumberFormat("it-IT", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pctS = new Intl.NumberFormat("it-IT", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const num = (x, d = 2) => Number(x).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
+const quando = iso => iso ? new Date(iso).toLocaleString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit",
+  hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }) : "–";
+const nGiornata = n => `${n}ª giornata`;
+const segnoCls = x => x > 0 ? "su" : x < 0 ? "giu" : "";
+
+let D = null, scelta = null;
+
+function h(tag, attrs, ...figli) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of figli.flat()) if (f != null && f !== false) e.append(f instanceof Node ? f : document.createTextNode(String(f)));
+  return e;
+}
+function s(tag, attrs, padre) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) e.setAttribute(k, v);
+  if (padre) padre.appendChild(e);
+  return e;
+}
+function testo(padre, x, y, t, cls, anchor) {
+  const e = s("text", { x, y, class: cls, "text-anchor": anchor || "start" }, padre);
+  e.textContent = t;
+  return e;
+}
+function passo(intervallo, quanti) {
+  const grezzo = intervallo / quanti, p = Math.pow(10, Math.floor(Math.log10(grezzo))), m = grezzo / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+
+// ------------------------------------------------------------------ tooltip
+const tip = $("#tip");
+function mostra(pos, titolo, righe) {
+  tip.replaceChildren(h("div", { class: "tt-t" }, titolo),
+    ...righe.map(r => h("div", { class: "tt-r" }, r.k ? h("i", { class: "tt-key " + r.k }) : null,
+      h("b", null, r.v), r.e ? h("span", null, r.e) : null)));
+  tip.hidden = false;
+  const b = tip.getBoundingClientRect(), pad = 14;
+  let x = pos.x + pad, y = pos.y + pad;
+  if (x + b.width > innerWidth - 8) x = pos.x - b.width - pad;
+  if (y + b.height > innerHeight - 8) y = pos.y - b.height - pad;
+  tip.style.left = Math.max(8, x) + "px";
+  tip.style.top = Math.max(8, y) + "px";
+}
+const nascondi = () => { tip.hidden = true; };
+const posDa = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top }; };
+
+// ------------------------------------------------------------------ dati
+const regolate = () => D.giornate.filter(g => g.regolata === 1).sort((a, b) => a.giornata - b.giornata);
+const puntateDi = n => D.puntate.filter(p => p.giornata === n);
+const giornataDi = n => D.giornate.find(g => g.giornata === n);
+const tasso = g => g.giocate ? g.vinte / g.giocate : null;
+
+function testata() {
+  $("#stagione").textContent = D.stagione;
+  $("#aggiornata").textContent = "Aggiornata " + quando(D.aggiornata);
+  $("#stato").textContent = D.stato || "";
+  const k = D.kelly;
+  $("#metodo").textContent = `Ogni giornata si decide dalle ${D.ora_decisione} del giorno della sua prima partita, con Kelly ` +
+    `al ${pct.format(k.c)} su tutto il listone: al massimo ${pct.format(k.cap_giocatore)} del saldo su un giocatore, ` +
+    `${pct.format(k.cap_squadra)} su una squadra, ${pct.format(k.cap_giornata)} su una giornata, puntata minima ` +
+    `${eur.format(D.puntata_minima)}, solo su chi gioca con probabilità almeno ${pct.format(k.p_gioca_min)}. ` +
+    `Le giornate ricostruite sono state decise dopo, ma con i soli dati che c'erano la mattina della loro prima partita.`;
+  $("#piede").replaceChildren(
+    h("p", null, `Partenza con ${eur.format(D.budget)} alla 1ª giornata. Una puntata vince (quota − 1) × puntata se il ` +
+      "giocatore segna, perde la puntata se entra e non segna, ed è annullata se non entra in campo."),
+    h("p", null, "Utile atteso di una puntata: puntata × P(in campo) × (P(gol) × quota − 1), con la P(gol) che combina " +
+      "modello e mercato. I voti vengono da fantacalcio.it, risultati e orari da football-data.co.uk."));
+}
+
+function panoramica() {
+  const reg = regolate(), tutte = D.puntate.filter(p => p.entrato != null && reg.some(g => g.giornata === p.giornata));
+  const saldo = reg.length ? reg[reg.length - 1].saldo_dopo : D.budget;
+  const utile = saldo - D.budget, atteso = reg.reduce((a, g) => a + (g.utile_atteso || 0), 0);
+  $("#saldo").textContent = eur.format(saldo);
+  const d = $("#saldo-delta");
+  d.textContent = `${eurS.format(utile)} dall'inizio (${pctS.format(utile / D.budget)})`;
+  d.className = "delta " + segnoCls(utile);
+  $("#saldo-nota").textContent = reg.length ? `Dopo la ${reg[reg.length - 1].giornata}ª giornata, partendo da ${eur.format(D.budget)}.`
+    : "Nessuna giornata regolata ancora.";
+  const giocate = reg.reduce((a, g) => a + (g.giocate || 0), 0), vinte = reg.reduce((a, g) => a + (g.vinte || 0), 0);
+  const attese = reg.reduce((a, g) => a + (g.p_attesa_giocate || 0) * (g.giocate || 0), 0);
+  const puntato = tutte.reduce((a, p) => a + p.puntata, 0);
+  const annullate = reg.reduce((a, g) => a + (g.annullate || 0), 0);
+  const inAttesa = D.puntate.length - tutte.length;
+  const tile = (nome, val, nota) => h("div", { class: "tile" }, h("div", { class: "t-nome" }, nome),
+    h("div", { class: "t-val" }, val), h("div", { class: "t-nota" }, nota));
+  $("#tiles").replaceChildren(
+    tile("Utile realizzato", eurS.format(utile), `Atteso dal modello: ${eurS.format(atteso)}`),
+    tile("Tasso di successo", giocate ? pct.format(vinte / giocate) : "–",
+      giocate ? `${vinte} vinte su ${giocate} in campo · atteso ${pct.format(attese / giocate)}` : "Nessuna puntata in campo"),
+    tile("Puntate regolate", String(tutte.length), `${annullate} annullate perché il giocatore non è entrato` +
+      (inAttesa ? ` · ${inAttesa} in attesa dei voti` : "")),
+    tile("Rendimento sul puntato", puntato ? pctS.format(utile / puntato) : "–", `${eur.format(puntato)} puntati in tutto`));
+}
+
+// ------------------------------------------------------------------ grafico del saldo
+function graficoSaldo() {
+  const box = $("#ch-saldo"), reg = regolate();
+  box.replaceChildren();
+  if (!reg.length) { box.append(h("p", { class: "vuoto" }, "Il grafico compare dopo la prima giornata regolata.")); return; }
+  const pt = [{ g: reg[0].giornata - 1, real: reg[0].saldo_prima, att: reg[0].saldo_prima, r: null }];
+  let acc = reg[0].saldo_prima;
+  for (const r of reg) { acc += r.utile_atteso || 0; pt.push({ g: r.giornata, real: r.saldo_dopo, att: acc, r }); }
+
+  const W = Math.max(320, box.clientWidth), H = W < 560 ? 240 : 300;
+  const m = { l: 52, r: W < 560 ? 92 : 120, t: 26, b: 32 };
+  const vals = pt.flatMap(p => [p.real, p.att]).concat([D.budget]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const st = passo(Math.max(hi - lo, 4), 5);
+  lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const g0 = pt[0].g, g1 = pt[pt.length - 1].g;
+  const x = g => m.l + (g - g0) / Math.max(g1 - g0, 1) * (W - m.l - m.r);
+  const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", tabindex: 0,
+    "aria-label": `Saldo dopo ogni giornata: ${eur.format(pt[pt.length - 1].real)} realizzato, ${eur.format(pt[pt.length - 1].att)} atteso. Frecce per scorrere le giornate, Invio per aprirne una.` });
+
+  // giornate ricostruite e dal vivo
+  const ric = reg.filter(r => r.modo === "ricostruita").map(r => r.giornata);
+  if (ric.length) {
+    const ur = Math.max(...ric), dopo = reg.find(r => r.giornata > ur);
+    const xb = dopo ? (x(ur) + x(dopo.giornata)) / 2 : x(g1);
+    s("rect", { x: m.l, y: m.t, width: xb - m.l, height: H - m.t - m.b, class: "banda" }, svg);
+    testo(svg, m.l + 6, m.t - 10, "ricostruite", "t-zona");
+    if (dopo) testo(svg, xb + 6, m.t - 10, "dal vivo", "t-zona");
+  }
+  for (let v = lo; v <= hi + 1e-9; v += st) {
+    s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: Math.abs(v - D.budget) < 1e-9 ? "asse" : "griglia" }, svg);
+    testo(svg, m.l - 8, y(v) + 4, eur.format(v).replace(",00", ""), "t-asse", "end");
+  }
+  const ogni = Math.ceil(pt.length / Math.max(4, Math.floor((W - m.l - m.r) / 44)));
+  pt.forEach((p, i) => {
+    if (i % ogni && i !== pt.length - 1) return;
+    testo(svg, x(p.g), H - 10, p.r ? `${p.g}ª` : "inizio", "t-asse", "middle");
+  });
+  const path = k => pt.map((p, i) => `${i ? "L" : "M"}${x(p.g).toFixed(1)},${y(p[k]).toFixed(1)}`).join("");
+  s("path", { d: path("att"), class: "l-att" }, svg);
+  s("path", { d: path("real"), class: "l-real" }, svg);
+
+  // etichette alla fine delle linee, se non si sovrappongono
+  const f = pt[pt.length - 1], xr = x(f.g);
+  s("circle", { cx: xr, cy: y(f.att), r: 4, class: "p-att" }, svg);
+  s("circle", { cx: xr, cy: y(f.real), r: 4, class: "p-real" }, svg);
+  if (Math.abs(y(f.real) - y(f.att)) >= 30) {
+    for (const [k, nome] of [["real", "realizzato"], ["att", "atteso"]]) {
+      testo(svg, xr + 10, y(f[k]) - 1, eur.format(f[k]), "t-fine");
+      testo(svg, xr + 10, y(f[k]) + 14, nome, "t-fine-n");
+    }
+  }
+
+  // mirino: segue il puntatore e si aggancia alla giornata più vicina
+  const croce = s("line", { y1: m.t, y2: H - m.b, class: "croce", visibility: "hidden" }, svg);
+  const dR = s("circle", { r: 5, class: "p-real", visibility: "hidden" }, svg);
+  const dA = s("circle", { r: 5, class: "p-att", visibility: "hidden" }, svg);
+  const area = s("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+  let idx = pt.length - 1;
+  const vai = (i, pos) => {
+    idx = Math.max(0, Math.min(pt.length - 1, i));
+    const p = pt[idx], cx = x(p.g);
+    croce.setAttribute("x1", cx); croce.setAttribute("x2", cx); croce.setAttribute("visibility", "visible");
+    dR.setAttribute("cx", cx); dR.setAttribute("cy", y(p.real)); dR.setAttribute("visibility", "visible");
+    dA.setAttribute("cx", cx); dA.setAttribute("cy", y(p.att)); dA.setAttribute("visibility", "visible");
+    const righe = [{ k: "", v: eur.format(p.real), e: "saldo realizzato" }, { k: "att", v: eur.format(p.att), e: "saldo atteso" }];
+    if (p.r) righe.push({ v: eurS.format(p.r.utile), e: `nella giornata, attesi ${eurS.format(p.r.utile_atteso || 0)}` });
+    const b = svg.getBoundingClientRect(), sc = b.width / W;
+    mostra(pos || { x: b.left + cx * sc, y: b.top + y(p.real) * sc },
+      p.r ? `${nGiornata(p.g)} · ${p.r.modo}` : "Inizio della stagione", righe);
+  };
+  const via = () => { croce.setAttribute("visibility", "hidden"); dR.setAttribute("visibility", "hidden");
+    dA.setAttribute("visibility", "hidden"); nascondi(); };
+  const vicino = ev => {
+    const b = svg.getBoundingClientRect(), gx = (ev.clientX - b.left) * W / b.width;
+    let best = 0;
+    pt.forEach((p, i) => { if (Math.abs(x(p.g) - gx) < Math.abs(x(pt[best].g) - gx)) best = i; });
+    return best;
+  };
+  area.addEventListener("pointermove", ev => vai(vicino(ev), { x: ev.clientX, y: ev.clientY }));
+  area.addEventListener("pointerleave", via);
+  area.addEventListener("click", ev => { const p = pt[vicino(ev)]; if (p.r) apri(p.g, true); });
+  svg.addEventListener("focus", () => vai(idx));
+  svg.addEventListener("blur", via);
+  svg.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); vai(idx + (ev.key === "ArrowRight" ? 1 : -1)); }
+    else if (ev.key === "Enter" && pt[idx].r) apri(pt[idx].g, true);
+  });
+  box.append(svg);
+
+  $("#tv-saldo").replaceChildren(tabella(["Giornata", "Modo", "Saldo realizzato", "Saldo atteso", "Utile", "Utile atteso"],
+    pt.slice(1).map(p => [nGiornata(p.g), p.r.modo, eur.format(p.real), eur.format(p.att), eurS.format(p.r.utile),
+      eurS.format(p.r.utile_atteso || 0)]), [0, 0, 1, 1, 1, 1]));
+}
+
+// ------------------------------------------------------------------ grafico del tasso di successo
+function graficoSuccesso() {
+  const box = $("#ch-succ"), reg = regolate();
+  box.replaceChildren();
+  if (!reg.length) { box.append(h("p", { class: "vuoto" }, "Il grafico compare dopo la prima giornata regolata.")); return; }
+  const W = Math.max(320, box.clientWidth), H = W < 560 ? 220 : 260;
+  const m = { l: 44, r: W < 560 ? 76 : 96, t: 16, b: 32 };
+  const top0 = Math.max(0.25, ...reg.map(r => Math.max(tasso(r) || 0, r.p_attesa_giocate || 0)));
+  const st = passo(top0, 4), top = Math.ceil(top0 / st) * st;
+  const banda = (W - m.l - m.r) / reg.length, bw = Math.min(24, banda * 0.62);
+  const cx = i => m.l + banda * (i + 0.5);
+  const y = v => m.t + (1 - v / top) * (H - m.t - m.b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Tasso di successo per giornata" });
+  for (let v = 0; v <= top + 1e-9; v += st) {
+    s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: v === 0 ? "asse" : "griglia" }, svg);
+    testo(svg, m.l - 8, y(v) + 4, pct.format(v), "t-asse", "end");
+  }
+  const giocate = reg.reduce((a, g) => a + (g.giocate || 0), 0), vinte = reg.reduce((a, g) => a + (g.vinte || 0), 0);
+  const ogni = Math.ceil(reg.length / Math.max(4, Math.floor((W - m.l - m.r) / 30)));
+  reg.forEach((r, i) => {
+    const t = tasso(r), col = s("g", { class: "colonna" + (r.giornata === scelta ? " scelta" : ""), tabindex: 0, role: "button",
+      "aria-label": `${nGiornata(r.giornata)}: ` + (t == null ? "nessuna puntata in campo" :
+        `${r.vinte} vinte su ${r.giocate} in campo, ${pct.format(t)}; atteso ${pct.format(r.p_attesa_giocate)}`) }, svg);
+    s("rect", { x: cx(i) - banda / 2, y: m.t, width: banda, height: H - m.t - m.b, class: "sfondo" }, col);
+    if (t != null) {          // a 0% resta un filo sulla base: zero vinte, non "nessuna puntata"
+      const y0 = y(0), y1 = Math.min(y(t), y0 - 3), rr = Math.min(4, (y0 - y1) / 2, bw / 2), x0 = cx(i) - bw / 2, x1 = cx(i) + bw / 2;
+      s("path", { class: "barra", d: `M${x0},${y0}V${y1 + rr}Q${x0},${y1} ${x0 + rr},${y1}H${x1 - rr}Q${x1},${y1} ${x1},${y1 + rr}V${y0}Z` }, col);
+    }
+    if (t != null) s("circle", { cx: cx(i), cy: y(r.p_attesa_giocate), r: 4, class: "p-att" }, col);
+    if (i % ogni === 0 || i === reg.length - 1) testo(svg, cx(i), H - 10, `${r.giornata}ª`, "t-asse", "middle");
+    const info = pos => mostra(pos, `${nGiornata(r.giornata)} · ${r.modo}`, t == null
+      ? [{ v: "–", e: r.puntate ? "nessun giocatore su cui si è puntato è entrato" : "nessuna puntata" }]
+      : [{ k: "barra", v: pct.format(t), e: `realizzato: ${r.vinte} vinte su ${r.giocate} in campo` },
+         { k: "punto", v: pct.format(r.p_attesa_giocate), e: `atteso: ${num(r.p_attesa_giocate * r.giocate, 1)} vinte` }]
+        .concat(r.annullate ? [{ v: String(r.annullate), e: r.annullate === 1 ? "annullata" : "annullate" }] : []));
+    col.addEventListener("pointermove", ev => info({ x: ev.clientX, y: ev.clientY }));
+    col.addEventListener("pointerleave", nascondi);
+    col.addEventListener("focus", () => info(posDa(col)));
+    col.addEventListener("blur", nascondi);
+    col.addEventListener("click", () => apri(r.giornata, true));
+    col.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); apri(r.giornata, true); } });
+  });
+  if (giocate) {
+    const mv = vinte / giocate;
+    s("line", { x1: m.l, x2: W - m.r, y1: y(mv), y2: y(mv), class: "media" }, svg);
+    testo(svg, W - m.r + 8, y(mv) + 4, `media ${pct.format(mv)}`, "t-fine-n");
+  }
+  box.append(svg);
+  $("#tv-succ").replaceChildren(tabella(["Giornata", "Modo", "In campo", "Vinte", "Realizzato", "Atteso", "Annullate"],
+    reg.map(r => [nGiornata(r.giornata), r.modo, String(r.giocate ?? 0), String(r.vinte ?? 0),
+      tasso(r) == null ? "–" : pct.format(tasso(r)), r.p_attesa_giocate == null ? "–" : pct.format(r.p_attesa_giocate),
+      String(r.annullate ?? 0)]), [0, 0, 1, 1, 1, 1, 1]));
+}
+
+// ------------------------------------------------------------------ tabelle
+function tabella(intest, righe, numeriche) {
+  return h("table", null,
+    h("thead", null, h("tr", null, intest.map((t, i) => h("th", { class: numeriche && numeriche[i] ? "num" : null }, t)))),
+    h("tbody", null, righe.map(r => h("tr", null, r.map((c, i) => h("td", { class: numeriche && numeriche[i] ? "num" : null }, c))))));
+}
+
+// ------------------------------------------------------------------ giornate
+function chips() {
+  const box = $("#chips"), lista = [...D.giornate].sort((a, b) => a.giornata - b.giornata);
+  box.replaceChildren(...lista.map(g => h("button", {
+    class: "chip" + (g.modo === "ricostruita" ? " ric" : ""), "aria-pressed": String(g.giornata === scelta),
+    title: `${nGiornata(g.giornata)}, ${g.modo}`, onclick: () => apri(g.giornata) },
+    h("span", { class: "c-n" }, `${g.giornata}ª`),
+    h("span", { class: "c-u" }, g.regolata === 1 ? eurS.format(g.utile) : "in corso"))));
+  const su = box.querySelector('[aria-pressed="true"]');
+  if (su) box.scrollLeft = su.offsetLeft - box.clientWidth / 2 + su.clientWidth / 2;
+}
+
+function esito(p, regolata) {
+  if (!regolata || p.entrato == null) return h("span", { class: "esito" }, h("i", { "aria-hidden": "true" }, "·"), "da giocare");
+  if (!p.entrato) return h("span", { class: "esito" }, h("i", { "aria-hidden": "true" }, "–"), "non entrato, annullata");
+  return p.segna ? h("span", { class: "esito vinta" }, h("i", { "aria-hidden": "true" }, "✓"), "ha segnato")
+    : h("span", { class: "esito persa" }, h("i", { "aria-hidden": "true" }, "✕"), "non ha segnato");
+}
+
+function dettaglio() {
+  const box = $("#dettaglio"), g = giornataDi(scelta);
+  if (!g) { box.replaceChildren(h("p", { class: "vuoto" }, "Nessuna giornata decisa ancora.")); return; }
+  const lista = D.giornate.map(x => x.giornata).sort((a, b) => a - b), i = lista.indexOf(g.giornata);
+  const reg = g.regolata === 1, pp = puntateDi(g.giornata)
+    .sort((a, b) => (a.calcio_inizio || "").localeCompare(b.calcio_inizio || "") || b.puntata - a.puntata);
+  const testa = h("div", { class: "det-testa" }, h("h3", null, nGiornata(g.giornata)), h("span", { class: "badge" }, g.modo),
+    h("span", { class: "badge" }, reg ? "regolata" : "in attesa dei voti"),
+    h("div", { class: "det-nav" },
+      h("button", { disabled: i <= 0, onclick: () => apri(lista[i - 1]) }, "‹ precedente"),
+      h("button", { disabled: i >= lista.length - 1, onclick: () => apri(lista[i + 1]) }, "successiva ›")));
+  const decisa = g.modo === "ricostruita"
+    ? `Ricostruita: decisa come la mattina della prima partita (${quando(g.decisa)}), con i soli dati di allora`
+    : `Decisa dal vivo ${quando(g.decisa)}`;
+  const nota = h("p", { class: "nota" }, `${decisa}, su un saldo di ${eur.format(g.saldo_prima)}. ` +
+    `${g.candidati} giocatori con vantaggio prudente positivo, ${g.puntate} puntate per ${eur.format(g.puntato)}.`);
+  const attTasso = pp.length ? pp.reduce((a, p) => a + p.p_gioca * p.p_comb, 0) / Math.max(pp.reduce((a, p) => a + p.p_gioca, 0), 1e-9) : null;
+  const cella = (t, cls) => h("div", { class: cls }, t);
+  const conf = h("div", { class: "confronto" }, cella("", "c-h"), cella("Atteso", "c-h c-v"), cella("Realizzato", "c-h c-v"),
+    cella("Vinte", "c-l"), cella(num(g.vinte_attese || 0, 1), "c-v"), cella(reg ? `${g.vinte} su ${g.giocate} in campo` : "–", "c-v"),
+    cella("Tasso di successo", "c-l"), cella(reg && g.giocate ? pct.format(g.p_attesa_giocate) : attTasso == null ? "–" : pct.format(attTasso), "c-v"),
+    cella(reg && g.giocate ? pct.format(g.vinte / g.giocate) : "–", "c-v"),
+    cella("Utile", "c-l"), cella(eurS.format(g.utile_atteso || 0), "c-v"),
+    h("div", { class: "c-v " + (reg ? segnoCls(g.utile) : "") }, reg ? eurS.format(g.utile) : "–"),
+    cella("Saldo dopo", "c-l"), cella(eur.format(g.saldo_prima + (g.utile_atteso || 0)), "c-v"),
+    cella(reg ? eur.format(g.saldo_dopo) : "–", "c-v"));
+  const righe = pp.map(p => h("tr", null,
+    h("td", null, p.nome, h("span", { class: "ruolo" }, p.ruolo)),
+    h("td", null, p.casa ? `${p.squadra} – ${p.avversaria}` : `${p.avversaria} – ${p.squadra}`,
+      h("span", { class: "piccolo" }, quando(p.calcio_inizio))),
+    h("td", { class: "num" }, num(p.quota)),
+    h("td", { class: "num" }, pct.format(p.p_gioca)),
+    h("td", { class: "num", title: `modello ${pct1.format(p.p)} · mercato ${pct1.format(p.p_mercato)} · combinata ${pct1.format(p.p_comb)}` },
+      pct.format(p.p_comb), h("span", { class: "piccolo" }, `modello ${pct.format(p.p)}`)),
+    h("td", { class: "num" }, eur.format(p.puntata)),
+    h("td", { class: "num" }, eurS.format(p.utile_atteso || 0)),
+    h("td", null, esito(p, reg)),
+    h("td", { class: "num " + (reg && p.utile != null ? segnoCls(p.utile) : "") }, reg && p.utile != null ? eurS.format(p.utile) : "–")));
+  const tab = pp.length ? h("div", { class: "scorre" }, h("table", null,
+    h("thead", null, h("tr", null, ["Giocatore", "Partita", "Quota", "In campo", "P(gol)", "Puntata", "Utile atteso", "Esito", "Utile"]
+      .map((t, k) => h("th", { class: [2, 3, 4, 5, 6, 8].includes(k) ? "num" : null }, t)))),
+    h("tbody", null, righe)))
+    : h("p", { class: "vuoto" }, "Nessuna puntata: nessun giocatore aveva un vantaggio abbastanza sicuro a queste quote.");
+  box.replaceChildren(testa, nota, conf, tab);
+}
+
+function apri(n, scorri) {
+  scelta = n;
+  history.replaceState(null, "", "#g" + n);
+  chips(); dettaglio(); graficoSuccesso();
+  if (scorri) $("#giornate").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function qualita() {
+  const q = D.qualita || [];
+  $("#qualita").hidden = !q.length;
+  if (!q.length) return;
+  $("#tab-qual").replaceChildren(tabella(["Giornata", "Previsioni", "Giocatori", "P(gol) media", "Frequenza", "Brier modello", "Brier ruolo", "Skill"],
+    q.map(r => [r.giornata === "totale" ? "Totale" : nGiornata(r.giornata), r.modo || "", String(r.n), pct1.format(r.p_media),
+      pct1.format(r.frequenza), num(r.brier_modello, 4), num(r.brier_ruolo, 4), pctS.format(r.skill)]), [0, 0, 1, 1, 1, 1, 1, 1]));
+}
+
+function disegna() {
+  testata(); panoramica(); graficoSaldo(); graficoSuccesso(); chips(); dettaglio(); qualita();
+}
+
+async function carica() {
+  try {
+    D = window.DATI || await (await fetch("dati.json?t=" + Date.now(), { cache: "no-store" })).json();
+  } catch (e) {
+    $("#stato").textContent = "Dati non disponibili: " + e.message;
+    return;
+  }
+  const dalHash = parseInt((location.hash.match(/^#g(\d+)$/) || [])[1], 10);
+  const elenco = D.giornate.map(g => g.giornata);
+  if (scelta == null || !elenco.includes(scelta)) scelta = elenco.includes(dalHash) ? dalHash : (elenco.length ? Math.max(...elenco) : null);
+  disegna();
+}
+
+let attesa;
+addEventListener("resize", () => { clearTimeout(attesa); attesa = setTimeout(() => { graficoSaldo(); graficoSuccesso(); }, 150); });
+addEventListener("hashchange", () => { const n = parseInt((location.hash.match(/^#g(\d+)$/) || [])[1], 10); if (n && n !== scelta) apri(n); });
+carica();
+setInterval(() => { if (!window.DATI) carica(); }, 10 * 60 * 1000);
+</script>
+</body>
+</html>

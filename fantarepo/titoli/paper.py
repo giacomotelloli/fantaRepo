@@ -1,8 +1,9 @@
-"""Simulazione in paper delle puntate dal vivo, contro quote simulate.
+"""Simulazione in paper delle puntate, dalla prima giornata della stagione, contro quote simulate.
 
-    python -m fantarepo.titoli.paper esegui [--log]   regola, decide se è ora, rifà la pagina
+    python -m fantarepo.titoli.paper esegui [--log]   ricostruisce se serve, regola, decide, rifà la pagina
+    python -m fantarepo.titoli.paper ricostruisci     rifà il portafoglio dalla 1ª giornata
     python -m fantarepo.titoli.paper stato            saldo e giornate
-    python -m fantarepo.titoli.paper pagina           rifà solo la pagina
+    python -m fantarepo.titoli.paper pagina           rifà solo i dati della pagina
 
 Ogni giornata si decide una volta, la mattina del giorno della sua prima partita
 (dalle ORA_DECISIONE), con Kelly vincolato su tutto il listone come la politica
@@ -17,28 +18,38 @@ kelly_listone del backtest:
   giocate, con le stesse quote simulate.
 Le partite già iniziate quando si decide restano fuori.
 
-Quando escono i voti (gli esiti di vivo.py) la giornata si regola: chi non è entrato
-ha la puntata annullata, chi è entrato vince (quota − 1) × puntata se segna, altrimenti
-la perde.
+Il portafoglio parte dalla 1ª giornata con BUDGET euro. Le giornate giocate prima che la
+simulazione girasse sul server sono "ricostruite": decise come la mattina della loro
+prima partita, con i soli dati di allora, e regolate con gli esiti veri. Quelle decise in
+tempo reale sono "dal vivo". Il saldo passa da una giornata alla successiva.
+
+Quando escono i voti (gli esiti di vivo.py) la giornata si regola: chi non è entrato ha
+la puntata annullata, chi è entrato vince (quota − 1) × puntata se segna, altrimenti la
+perde. Accanto al realizzato si tiene l'atteso: per ogni puntata l'utile atteso
+puntata × P(in campo) × (P(gol) × quota − 1), per la giornata le vinte attese
+Σ P(in campo) × P(gol) e la P(gol) media delle puntate con il giocatore in campo.
 
 Le quote sono simulate: il conto misura quanto rende il modello, sugli esiti veri,
 contro un mercato più lento di lui. Non dice che un bookmaker vero pagherebbe.
 
 File in data/titoli_vivo/<stagione>/paper/:
-- giornate.csv          una riga per giornata decisa: quando, saldo prima, puntate,
-                        puntato; dopo i voti vinte, utile, saldo dopo.
-- puntate.csv           una riga per puntata; dopo i voti entrato, segna, utile.
+- giornate.csv          una riga per giornata decisa, atteso e (dopo i voti) realizzato.
+- puntate.csv           una riga per puntata, atteso e (dopo i voti) realizzato.
 - prec_<stagione>.csv   la tabella della stagione prima con le quote, per calibrare.
-La pagina è data/titoli_vivo/pagina/index.html.
+- qualita.csv           la qualità delle previsioni delle giornate ricostruite; nella pagina
+                        vale quella dal vivo (vivo.py) dove c'è.
+La pagina è in data/titoli_vivo/pagina/: index.html (da fantarepo/titoli/sito/) e
+dati.json, riscritto a ogni giro.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
+import shutil
 import sys
-from html import escape
 from pathlib import Path
 from typing import Callable
 
@@ -56,14 +67,15 @@ ORA_DECISIONE = 8             # dalle 8 del giorno della prima partita della gio
 N_SCENARI = 2000
 SCENARIO = "lento"
 KP = ParametriKelly()
-PAGINA = vivo.RADICE / "pagina" / "index.html"
+SITO = Path(__file__).with_name("sito")
+DAL_VIVO, RICOSTRUITA = "dal vivo", "ricostruita"
 
-COL_GIORNATE = ["giornata", "decisa", "primo_calcio", "saldo_prima", "candidati", "puntate",
-                "puntato", "escluse_iniziate", "w_modello", "regolata", "vinte", "annullate",
-                "utile", "saldo_dopo"]
+COL_GIORNATE = ["giornata", "modo", "decisa", "primo_calcio", "saldo_prima", "candidati", "puntate",
+                "puntato", "escluse_iniziate", "w_modello", "utile_atteso", "vinte_attese",
+                "regolata", "giocate", "vinte", "annullate", "p_attesa_giocate", "utile", "saldo_dopo"]
 COL_PUNTATE = ["giornata", "id", "nome", "ruolo", "squadra", "avversaria", "casa", "calcio_inizio",
                "quota", "p_gioca", "p", "p_mercato", "p_comb", "vantaggio", "vantaggio_prudente",
-               "puntata", "entrato", "segna", "utile"]
+               "puntata", "utile_atteso", "entrato", "segna", "utile"]
 
 log_ = logging.getLogger("fantarepo.titoli.paper")
 
@@ -74,24 +86,48 @@ def cartella(stagione: str) -> Path:
     return d
 
 
+def cartella_pagina() -> Path:
+    d = vivo.RADICE / "pagina"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def _leggi(stagione: str, nome: str, colonne: list) -> pd.DataFrame:
     f = cartella(stagione) / f"{nome}.csv"
-    return pd.read_csv(f) if f.exists() else pd.DataFrame(columns=colonne)
+    if not f.exists():
+        return pd.DataFrame(columns=colonne)
+    d = pd.read_csv(f).reindex(columns=colonne)
+    if "modo" in colonne:
+        d["modo"] = d["modo"].fillna(DAL_VIVO)        # i file di prima della ricostruzione
+    return d
 
 
-def _scrivi(stagione: str, nome: str, df: pd.DataFrame) -> None:
-    f = cartella(stagione) / f"{nome}.csv"
-    tmp = f.with_suffix(".tmp")
-    df.to_csv(tmp, index=False)
+def _scrivi_file(f: Path, testo: str) -> None:
+    tmp = f.with_name(f.name + ".tmp")
+    tmp.write_text(testo, encoding="utf-8")
     os.replace(tmp, f)
 
 
+def _scrivi(stagione: str, nome: str, df: pd.DataFrame) -> None:
+    _scrivi_file(cartella(stagione) / f"{nome}.csv", df.to_csv(index=False))
+
+
+def _accoda(*tabelle: pd.DataFrame, colonne: list) -> pd.DataFrame:
+    """Le tabelle una dopo l'altra. Le colonne ancora vuote (una giornata non regolata)
+    restano oggetti: i tipi si rileggono comunque dal csv."""
+    parti = [d.reindex(columns=colonne).astype(object) for d in tabelle if len(d)]
+    return pd.concat(parti, ignore_index=True) if parti else pd.DataFrame(columns=colonne)
+
+
+def _regolate(giornate: pd.DataFrame) -> pd.DataFrame:
+    return giornate[giornate["regolata"].fillna(0).astype(int) == 1]
+
+
 def saldo(giornate: pd.DataFrame) -> float:
-    reg = giornate[giornate["regolata"].fillna(0).astype(int) == 1]
-    return round(BUDGET + float(reg["utile"].sum()), 2)
+    return round(BUDGET + float(_regolate(giornate)["utile"].sum()), 2)
 
 
-# --------------------------------------------------------------------------- quote
+# --------------------------------------------------------------------------- quote e orari
 
 def _normale(*chiave) -> float:
     """Una normale standard per chiave: la stessa chiave dà sempre lo stesso numero."""
@@ -133,7 +169,16 @@ def inizi(stagione: str, giornata: int) -> pd.Series:
                       pd.Series(ko.to_numpy(), index=p["team2"])])
 
 
-# --------------------------------------------------------------------------- decisione
+def apertura(primo: pd.Timestamp) -> pd.Timestamp:
+    """L'ora (UTC) da cui si decide: ORA_DECISIONE del giorno della prima partita."""
+    return (primo.tz_convert(vivo.TZ).normalize() + pd.Timedelta(hours=ORA_DECISIONE)).tz_convert("UTC")
+
+
+def _iso(t: pd.Timestamp, spec: str = "seconds") -> str:
+    return t.tz_convert(vivo.TZ).isoformat(timespec=spec)
+
+
+# --------------------------------------------------------------------------- decisione e regolamento
 
 def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora: pd.Timestamp,
                     kickoff: pd.Series, seme: int) -> tuple:
@@ -169,25 +214,60 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
         s = np.round(f * W, 2)
         s[s < PUNTATA_MINIMA] = 0.0
         cand["puntata"] = s
-    scelte = cand[cand["puntata"] > 0]
+    sc = cand[cand["puntata"] > 0]
+    atteso = sc["puntata"] * sc["p_play"] * sc["e"]
     puntate = pd.DataFrame({
-        "giornata": t, "id": scelte["id"].to_numpy(), "nome": scelte["name"].to_numpy(),
-        "ruolo": scelte["role"].to_numpy(), "squadra": scelte["team"].to_numpy(),
-        "avversaria": scelte["opp"].to_numpy(), "casa": scelte["casa"].to_numpy(),
-        "calcio_inizio": scelte["kickoff"].to_numpy(), "quota": scelte["o"].to_numpy(),
-        "p_gioca": scelte["p_play"].round(4).to_numpy(), "p": scelte["p"].round(4).to_numpy(),
-        "p_mercato": scelte["p_mkt"].round(4).to_numpy(), "p_comb": scelte["p_c"].round(4).to_numpy(),
-        "vantaggio": scelte["e"].round(4).to_numpy(), "vantaggio_prudente": scelte["e_lo"].round(4).to_numpy(),
-        "puntata": scelte["puntata"].to_numpy(), "entrato": np.nan, "segna": np.nan, "utile": np.nan,
+        "giornata": t, "id": sc["id"].to_numpy(), "nome": sc["name"].to_numpy(),
+        "ruolo": sc["role"].to_numpy(), "squadra": sc["team"].to_numpy(),
+        "avversaria": sc["opp"].to_numpy(), "casa": sc["casa"].to_numpy(),
+        "calcio_inizio": sc["kickoff"].to_numpy(), "quota": sc["o"].to_numpy(),
+        "p_gioca": sc["p_play"].round(4).to_numpy(), "p": sc["p"].round(4).to_numpy(),
+        "p_mercato": sc["p_mkt"].round(4).to_numpy(), "p_comb": sc["p_c"].round(4).to_numpy(),
+        "vantaggio": sc["e"].round(4).to_numpy(), "vantaggio_prudente": sc["e_lo"].round(4).to_numpy(),
+        "puntata": sc["puntata"].to_numpy(), "utile_atteso": atteso.round(4).to_numpy(),
+        "entrato": np.nan, "segna": np.nan, "utile": np.nan,
     }, columns=COL_PUNTATE)
     info = {"candidati": int(len(cand)), "puntate": int(len(puntate)),
             "puntato": round(float(puntate["puntata"].sum()), 2),
-            "escluse_iniziate": int(iniziate.sum()), "w_modello": round(comb.w, 3)}
+            "escluse_iniziate": int(iniziate.sum()), "w_modello": round(comb.w, 3),
+            "utile_atteso": round(float(atteso.sum()), 4),
+            "vinte_attese": round(float((sc["p_play"] * sc["p_c"]).sum()), 4)}
     return puntate, info
 
 
+def regola_puntate(punt: pd.DataFrame, entrato, segna) -> tuple:
+    """Esiti di una giornata: (puntate con entrato, segna, utile; riassunto per giornate.csv)."""
+    entrato = np.asarray(entrato, bool)
+    segna = entrato & np.asarray(segna, bool)
+    s, o = punt["puntata"].to_numpy(float), punt["quota"].to_numpy(float)
+    utile = np.round(np.where(entrato, np.where(segna, s * (o - 1.0), -s), 0.0), 2)
+    # float come le righe ancora da regolare (NaN), così le tabelle si uniscono senza cambiare tipo
+    punt = punt.assign(entrato=entrato.astype(float), segna=segna.astype(float), utile=utile)
+    giocate = int(entrato.sum())
+    r = {"regolata": 1, "giocate": giocate, "vinte": int(segna.sum()), "annullate": int((~entrato).sum()),
+         "p_attesa_giocate": round(float(punt.loc[entrato, "p_comb"].mean()), 4) if giocate else np.nan,
+         "utile": round(float(utile.sum()), 2)}
+    return punt, r
+
+
+def _riga(t: int, modo: str, ora: pd.Timestamp, primo, W: float, info: dict, esito: dict | None) -> dict:
+    riga = {"giornata": t, "modo": modo, "decisa": _iso(ora),
+            "primo_calcio": _iso(primo, "minutes") if pd.notna(primo) else None,
+            "saldo_prima": round(W, 2), **info, "regolata": 0}
+    if esito:
+        riga.update(esito)
+        riga["saldo_dopo"] = round(W + esito["utile"], 2)
+    return riga
+
+
+def _tabella_con_quote(stagione: str, priori, prossima: pd.DataFrame | None = None) -> pd.DataFrame:
+    tab = previsore.tabella(stagione, priori, prossima=prossima)
+    tab["o"] = quote_fisse(tab, stagione)
+    return tab
+
+
 def decidi(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print) -> str:
-    """Decide la prossima giornata se è ora. Ritorna una riga di stato per la pagina."""
+    """Decide dal vivo la prossima giornata se è ora. Ritorna una riga di stato per la pagina."""
     ora = ora if ora is not None else pd.Timestamp.now(tz="UTC")
     t = int(dati.presenze(stagione)["matchday"].max()) + 1
     if t > dati.GIORNATE:
@@ -201,41 +281,27 @@ def decidi(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print
         log(f"[paper] {msg}")
         return msg
     primo = ko.min()
-    apertura = (primo.tz_convert(vivo.TZ).normalize() + pd.Timedelta(hours=ORA_DECISIONE)).tz_convert("UTC")
-    if ora < apertura:
+    if ora < apertura(primo):
         msg = (f"giornata {t}: prima partita il {primo.tz_convert(vivo.TZ):%d/%m alle %H:%M}, "
-               f"puntate decise dalle {apertura.tz_convert(vivo.TZ):%H:%M} di quel giorno")
+               f"puntate decise dalle {apertura(primo).tz_convert(vivo.TZ):%H:%M} di quel giorno")
         log(f"[paper] {msg}")
         return msg
 
-    pros = vivo.contesto_giornata(stagione, t)
-    tab = previsore.tabella(stagione, vivo.priori(stagione), prossima=pros)
-    tab["o"] = quote_fisse(tab, stagione)
+    tab = _tabella_con_quote(stagione, vivo.priori(stagione), vivo.contesto_giornata(stagione, t))
     W = saldo(gior)
-    puntate, info = decidi_giornata(tab, _tabella_prec(stagione, log), t, W, ora, ko,
-                                    seme=int(stagione[:4]))
-    riga = {"giornata": t, "decisa": ora.tz_convert(vivo.TZ).isoformat(timespec="seconds"),
-            "primo_calcio": primo.tz_convert(vivo.TZ).isoformat(timespec="minutes"),
-            "saldo_prima": W, **info, "regolata": 0, "vinte": np.nan, "annullate": np.nan,
-            "utile": np.nan, "saldo_dopo": np.nan}
-    punt = _leggi(stagione, "puntate", COL_PUNTATE)
-    _scrivi(stagione, "puntate", pd.concat([punt, puntate], ignore_index=True) if len(punt) else puntate)
-    _scrivi(stagione, "giornate", pd.concat([gior, pd.DataFrame([riga])], ignore_index=True)
-            if len(gior) else pd.DataFrame([riga], columns=COL_GIORNATE))
+    puntate, info = decidi_giornata(tab, _tabella_prec(stagione, log), t, W, ora, ko, int(stagione[:4]))
+    riga = _riga(t, DAL_VIVO, ora, primo, W, info, None)
+    _scrivi(stagione, "puntate", _accoda(_leggi(stagione, "puntate", COL_PUNTATE), puntate, colonne=COL_PUNTATE))
+    _scrivi(stagione, "giornate", _accoda(gior, pd.DataFrame([riga]), colonne=COL_GIORNATE))
     log(f"[paper] giornata {t}: {info['puntate']} puntate per {info['puntato']:.2f} € su un saldo di "
-        f"{W:.2f} € ({info['candidati']} candidati, peso del modello {info['w_modello']:.2f}"
+        f"{W:.2f} € ({info['candidati']} candidati, utile atteso {info['utile_atteso']:+.2f} €"
         + (f", {info['escluse_iniziate']} giocatori di partite già iniziate esclusi" if info["escluse_iniziate"] else "")
         + ")")
-    if len(puntate):
-        log(puntate.sort_values("puntata", ascending=False).head(10)[
-            ["nome", "squadra", "avversaria", "quota", "p", "p_comb", "vantaggio", "puntata"]].to_string(index=False))
     return f"giornata {t} decisa: {info['puntate']} puntate per {info['puntato']:.2f} €".replace(".", ",")
 
 
-# --------------------------------------------------------------------------- regolamento
-
 def regola(stagione: str, log: Callable = print) -> int:
-    """Regola le giornate decise di cui vivo.py ha scritto gli esiti. Ritorna quante."""
+    """Regola le giornate dal vivo di cui vivo.py ha scritto gli esiti. Ritorna quante."""
     gior = _leggi(stagione, "giornate", COL_GIORNATE)
     if gior.empty:
         return 0
@@ -250,20 +316,16 @@ def regola(stagione: str, log: Callable = print) -> int:
         m = punt["giornata"].astype(int) == g
         ids = punt.loc[m, "id"]
         mancano = int((~ids.isin(es.index)).sum())
-        entrato = ids.map(es["entrato"]).fillna(False).astype(bool).to_numpy()
-        segna = ids.map(es["segna"]).fillna(False).astype(bool).to_numpy()
-        s, o = punt.loc[m, "puntata"].to_numpy(float), punt.loc[m, "quota"].to_numpy(float)
-        utile = np.round(np.where(entrato, np.where(segna, s * (o - 1.0), -s), 0.0), 2)
-        punt.loc[m, "entrato"] = entrato.astype(int)
-        punt.loc[m, "segna"] = (entrato & segna).astype(int)
-        punt.loc[m, "utile"] = utile
-        tot = round(float(utile.sum()), 2)
-        gior.loc[i, ["regolata", "vinte", "annullate", "utile"]] = [1, int((entrato & segna).sum()),
-                                                                  int((~entrato).sum()), tot]
-        gior.at[i, "saldo_dopo"] = round(float(gior.at[i, "saldo_prima"]) + tot, 2)
+        p, r = regola_puntate(punt.loc[m], ids.map(es["entrato"]).fillna(False).astype(bool),
+                              ids.map(es["segna"]).fillna(False).astype(bool))
+        punt.loc[m, ["entrato", "segna", "utile"]] = p[["entrato", "segna", "utile"]].to_numpy()
+        for k, v in r.items():
+            gior.at[i, k] = v
+        gior.at[i, "saldo_dopo"] = round(float(gior.at[i, "saldo_prima"]) + r["utile"], 2)
         n += 1
-        log(f"[paper] giornata {g} regolata: {int((entrato & segna).sum())} vinte su {len(s)}, "
-            f"{int((~entrato).sum())} annullate, utile {tot:+.2f} €, saldo {gior.at[i, 'saldo_dopo']:.2f} €"
+        log(f"[paper] giornata {g} regolata: {r['vinte']} vinte su {r['giocate']} in campo, "
+            f"{r['annullate']} annullate, utile {r['utile']:+.2f} € (atteso "
+            f"{float(gior.at[i, 'utile_atteso'] or 0):+.2f} €), saldo {gior.at[i, 'saldo_dopo']:.2f} €"
             + (f" ({mancano} giocatori senza esito, contati come annullati)" if mancano else ""))
     if n:
         _scrivi(stagione, "puntate", punt)
@@ -271,229 +333,130 @@ def regola(stagione: str, log: Callable = print) -> int:
     return n
 
 
+COL_QUALITA = ["giornata", "modo", "n", "p_media", "frequenza", "brier_modello", "brier_ruolo", "skill"]
+
+
+def qualita_ricostruita(stagione: str, tab: pd.DataFrame) -> pd.DataFrame:
+    """Le metriche di vivo.qualita per le giornate giocate, con le probabilità della tabella
+    (quelle che il modello dava prima di ogni giornata) su tutti i giocatori entrati."""
+    pres = dati.presenze(stagione)
+    v = tab[tab["played"].astype(bool)].drop_duplicates(["matchday", "id"])
+    righe = [{"giornata": int(t), "modo": RICOSTRUITA,
+              **vivo.metriche(d["p"], d["segna"].astype(float),
+                              d["role"].map(vivo._frequenza_ruolo(stagione, int(t), pres)))}
+             for t, d in v.groupby("matchday")]
+    return pd.DataFrame(righe).reindex(columns=COL_QUALITA)
+
+
+def qualita(stagione: str) -> pd.DataFrame:
+    """Una riga per giornata, quella dal vivo (previsioni salvate prima delle partite) dove
+    c'è e quella ricostruita altrove, più il totale pesato sul numero di giocatori."""
+    fv = vivo.cartella(stagione) / "qualita.csv"
+    dv = pd.read_csv(fv) if fv.exists() else pd.DataFrame(columns=COL_QUALITA)
+    dv = dv[dv["giornata"].astype(str) != "totale"].assign(modo=DAL_VIVO)
+    dv["giornata"] = dv["giornata"].astype(int)
+    dr = _leggi(stagione, "qualita", COL_QUALITA)
+    dr = dr[~dr["giornata"].isin(dv["giornata"])]
+    parti = [d.reindex(columns=COL_QUALITA) for d in (dr, dv) if len(d)]
+    if not parti:
+        return pd.DataFrame(columns=COL_QUALITA)
+    q = pd.concat(parti, ignore_index=True).sort_values("giornata", ignore_index=True)
+    media = {k: float(np.average(q[k], weights=q["n"]))
+             for k in ("p_media", "frequenza", "brier_modello", "brier_ruolo")}
+    tot = {"giornata": "totale", "modo": "", "n": int(q["n"].sum()), **media,
+           "skill": 1.0 - media["brier_modello"] / media["brier_ruolo"]}
+    return pd.concat([q.astype(object), pd.DataFrame([tot]).astype(object)], ignore_index=True)
+
+
+def ricostruisci(stagione: str, log: Callable = print) -> int:
+    """Rifà il portafoglio dalla 1ª giornata con un saldo che passa da una giornata all'altra.
+
+    Le giornate con i voti si decidono come la mattina della loro prima partita (o all'ora
+    della decisione dal vivo, se c'è stata) e si regolano con gli esiti veri; la giornata
+    dopo, se era già stata decisa dal vivo, si ridecide alla stessa ora con il nuovo saldo
+    e resta da regolare. Ritorna il numero di giornate scritte.
+    """
+    ultima = int(dati.presenze(stagione)["matchday"].max())
+    vecchie = _leggi(stagione, "giornate", COL_GIORNATE)
+    ore_vivo = {int(r.giornata): pd.Timestamp(r.decisa).tz_convert("UTC")
+                for r in vecchie.itertuples() if r.modo == DAL_VIVO}
+    seme = int(stagione[:4])
+    pr = vivo.priori(stagione)
+    tab = _tabella_con_quote(stagione, pr)
+    prec = _tabella_prec(stagione, log)
+    date = pd.to_datetime(dati.contesto(stagione).groupby("matchday")["date"].min())
+
+    W, righe, tutte = BUDGET, [], []
+    for t in range(1, ultima + 1):
+        ko = inizi(stagione, t)
+        primo = ko.min() if ko.notna().any() else (
+            pd.Timestamp(date[t]).tz_localize(vivo.TZ).tz_convert("UTC") if t in date.index else pd.NaT)
+        if pd.isna(primo):
+            log(f"[paper] giornata {t}: nessuna data, la salto")
+            continue
+        modo = DAL_VIVO if t in ore_vivo else RICOSTRUITA
+        ora = ore_vivo.get(t, apertura(primo))
+        p, info = decidi_giornata(tab, prec, t, W, ora, ko, seme)
+        g = tab[tab["matchday"] == t].drop_duplicates("id").set_index("id")
+        p, esito = regola_puntate(p, p["id"].map(g["played"]).fillna(False).astype(bool),
+                                  p["id"].map(g["segna"]).fillna(False).astype(bool))
+        righe.append(_riga(t, modo, ora, primo, W, info, esito))
+        tutte.append(p)
+        W = round(W + esito["utile"], 2)
+
+    t = ultima + 1
+    if t in ore_vivo and t <= dati.GIORNATE:
+        tp = _tabella_con_quote(stagione, pr, vivo.contesto_giornata(stagione, t))
+        ko = inizi(stagione, t)
+        p, info = decidi_giornata(tp, prec, t, W, ore_vivo[t], ko, seme)
+        righe.append(_riga(t, DAL_VIVO, ore_vivo[t], ko.min(), W, info, None))
+        tutte.append(p)
+
+    gior = pd.DataFrame(righe).reindex(columns=COL_GIORNATE)
+    punt = _accoda(*tutte, colonne=COL_PUNTATE)
+    _scrivi(stagione, "giornate", gior)
+    _scrivi(stagione, "puntate", punt)
+    _scrivi(stagione, "qualita", qualita_ricostruita(stagione, tab))
+    reg = _regolate(gior)
+    log(f"[paper] portafoglio ricostruito dalla 1ª giornata: {len(gior)} giornate, "
+        f"{len(punt)} puntate, saldo {saldo(gior):.2f} € dopo la {int(reg['giornata'].max()) if len(reg) else 0}ª "
+        f"(utile {reg['utile'].sum():+.2f} €, atteso {reg['utile_atteso'].sum():+.2f} €)")
+    return len(gior)
+
+
 # --------------------------------------------------------------------------- pagina
 
-def _eur(x: float, segno: bool = False) -> str:
-    s = f"{x:+,.2f}" if segno else f"{x:,.2f}"
-    return s.replace(",", "§").replace(".", ",").replace("§", ".").replace("-", "−") + " €"
-
-
-def _pct(x: float, cifre: int = 1, segno: bool = False) -> str:
-    s = f"{100 * x:+.{cifre}f}" if segno else f"{100 * x:.{cifre}f}"
-    return s.replace(".", ",").replace("-", "−") + "%"
-
-
-def _num(x: float, cifre: int = 2) -> str:
-    return f"{x:.{cifre}f}".replace(".", ",")
-
-
-def _ora(x) -> str:
-    t = pd.Timestamp(x)
-    if pd.isna(t):
-        return "—"
-    t = t.tz_localize("UTC") if t.tzinfo is None else t
-    giorni = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
-    t = t.tz_convert(vivo.TZ)
-    return f"{giorni[t.weekday()]} {t:%d/%m %H:%M}"
-
-
-def _grafico(gior: pd.DataFrame) -> str:
-    reg = gior[gior["regolata"].fillna(0).astype(int) == 1].sort_values("giornata")
-    if reg.empty:
-        return '<p class="vuoto">Il grafico del saldo compare dopo la prima giornata regolata.</p>'
-    x = [int(reg["giornata"].iloc[0]) - 1] + reg["giornata"].astype(int).tolist()
-    y = [float(reg["saldo_prima"].iloc[0])] + reg["saldo_dopo"].astype(float).tolist()
-    L, R, T, B, Wd, H = 56, 16, 16, 34, 720, 260
-    lo, hi = min(min(y), BUDGET), max(max(y), BUDGET)
-    pad = max((hi - lo) * 0.12, 2.0)
-    lo, hi = lo - pad, hi + pad
-    passo = next(p for p in (1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000) if (hi - lo) / p <= 6)
-    sx = lambda v: L + (v - x[0]) / max(x[-1] - x[0], 1) * (Wd - L - R)
-    sy = lambda v: T + (hi - v) / (hi - lo) * (H - T - B)
-    g = []
-    for v in np.arange(np.ceil(lo / passo) * passo, hi, passo):
-        g.append(f'<line class="griglia" x1="{L}" x2="{Wd - R}" y1="{sy(v):.1f}" y2="{sy(v):.1f}"/>'
-                 f'<text class="asse" x="{L - 8}" y="{sy(v) + 4:.1f}" text-anchor="end">{v:.0f} €</text>')
-    g.append(f'<line class="base" x1="{L}" x2="{Wd - R}" y1="{sy(BUDGET):.1f}" y2="{sy(BUDGET):.1f}"/>'
-             f'<text class="asse" x="{Wd - R}" y="{sy(BUDGET) - 6:.1f}" text-anchor="end">100 € iniziali</text>')
-    etich = x if len(x) <= 12 else x[:: int(np.ceil(len(x) / 12))]
-    for v in etich:
-        g.append(f'<text class="asse" x="{sx(v):.1f}" y="{H - 10}" text-anchor="middle">{"inizio" if v == x[0] else f"{v}ª"}</text>')
-    punti = " ".join(f"{sx(a):.1f},{sy(b):.1f}" for a, b in zip(x, y))
-    g.append(f'<polyline class="linea" points="{punti}"/>')
-    for a, b, r in zip(x, y, [None] + list(reg.itertuples())):
-        testo = (f"Inizio: {_eur(b)}" if r is None else
-                 f"{a}ª giornata: saldo {_eur(b)}, utile {_eur(r.utile, True)}, "
-                 f"{int(r.puntate)} puntate, {int(r.vinte)} vinte")
-        g.append(f'<g class="punto" tabindex="0"><circle class="area" cx="{sx(a):.1f}" cy="{sy(b):.1f}" r="12"/>'
-                 f'<circle class="segno" cx="{sx(a):.1f}" cy="{sy(b):.1f}" r="4"/><title>{escape(testo)}</title></g>')
-    return (f'<svg viewBox="0 0 {Wd} {H}" role="img" aria-label="Saldo dopo ogni giornata regolata">'
-            + "".join(g) + "</svg>")
-
-
-def _tabella(intestazione: list, righe: list, classi: list | None = None) -> str:
-    classi = classi or [""] * len(intestazione)
-    th = "".join(f'<th class="{c}">{escape(h)}</th>' for h, c in zip(intestazione, classi))
-    tr = "".join("<tr>" + "".join(f'<td class="{c}">{v}</td>' for v, c in zip(r, classi)) + "</tr>"
-                 for r in righe)
-    return f'<div class="scorre"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
+def _record(df: pd.DataFrame) -> list:
+    return json.loads(df.to_json(orient="records", force_ascii=False)) if len(df) else []
 
 
 def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> Path:
+    """Scrive dati.json e copia index.html nella cartella della pagina."""
     ora = ora if ora is not None else pd.Timestamp.now(tz="UTC")
-    gior = _leggi(stagione, "giornate", COL_GIORNATE)
-    punt = _leggi(stagione, "puntate", COL_PUNTATE)
-    regolate = gior[gior["regolata"].fillna(0).astype(int) == 1]
-    pr = punt[punt["giornata"].isin(regolate["giornata"])] if len(punt) else punt
-    W = saldo(gior)
-    puntato = float(pr["puntata"].sum()) if len(pr) else 0.0
-    giocate = pr[pr["entrato"] == 1] if len(pr) else pr
-    utile = float(regolate["utile"].sum()) if len(regolate) else 0.0
-
-    tiles = [("Saldo", _eur(W), f"partito da {_eur(BUDGET)}"),
-             ("Utile", _eur(utile, True), "1 giornata regolata" if len(regolate) == 1
-              else f"{len(regolate)} giornate regolate"),
-             ("Rendimento sul puntato", _pct(utile / puntato, 1, True) if puntato else "—",
-              f"{_eur(puntato)} puntati"),
-             ("Puntate vinte", f"{int(giocate['segna'].sum())} su {len(giocate)}" if len(giocate) else "—",
-              "esclusi chi non è entrato")]
-    kpi = "".join(f'<div class="tile"><div class="t-nome">{a}</div><div class="t-val">{b}</div>'
-                  f'<div class="t-nota">{c}</div></div>' for a, b, c in tiles)
-
-    aperte = gior[gior["regolata"].fillna(0).astype(int) == 0]
-    if len(aperte):
-        g = int(aperte["giornata"].max())
-        r = aperte[aperte["giornata"] == g].iloc[0]
-        pa = punt[punt["giornata"] == g].sort_values(["calcio_inizio", "puntata"], ascending=[True, False])
-        righe = [[f"{escape(str(p.nome))} <span class='ruolo'>{escape(str(p.ruolo))}</span>",
-                  f"{escape(str(p.squadra))} – {escape(str(p.avversaria))}" if p.casa else
-                  f"{escape(str(p.avversaria))} – {escape(str(p.squadra))}",
-                  _ora(p.calcio_inizio), _num(p.quota), _pct(p.p), _pct(p.p_comb),
-                  _pct(p.vantaggio, 0, True), _eur(p.puntata)] for p in pa.itertuples()]
-        sez_aperta = (f"<h2>Puntate della {g}ª giornata</h2>"
-                      f"<p class='nota'>Decise {_ora(r.decisa)} su un saldo di {_eur(r.saldo_prima)}: "
-                      f"{int(r.puntate)} puntate per {_eur(r.puntato)} su {int(r.candidati)} candidati. "
-                      "Si regolano quando escono i voti.</p>"
-                      + (_tabella(["Giocatore", "Partita", "Inizio", "Quota", "P(gol) modello",
-                                   "P(gol) combinata", "Vantaggio", "Puntata"], righe,
-                                  ["", "", "", "num", "num", "num", "num", "num"])
-                         if righe else "<p class='vuoto'>Nessuna puntata con vantaggio prudente positivo.</p>"))
-    else:
-        sez_aperta = "<h2>Prossima giornata</h2><p class='vuoto'>Nessuna giornata in corso.</p>"
-
-    if len(regolate):
-        ultima = int(regolate["giornata"].max())
-        pu = punt[punt["giornata"] == ultima].sort_values("utile", ascending=False)
-        esito = lambda p: "annullata" if p.entrato == 0 else ("vinta" if p.segna == 1 else "persa")
-        righe = [[f"{escape(str(p.nome))} <span class='ruolo'>{escape(str(p.ruolo))}</span>",
-                  escape(str(p.squadra)), _num(p.quota), _eur(p.puntata),
-                  f"<span class='esito {esito(p)}'>{esito(p)}</span>", _eur(p.utile, True)]
-                 for p in pu.itertuples()]
-        sez_ultima = (f"<h2>Com'è andata la {ultima}ª giornata</h2>"
-                      + _tabella(["Giocatore", "Squadra", "Quota", "Puntata", "Esito", "Utile"], righe,
-                                 ["", "", "num", "num", "", "num"]))
-        righe = [[f"{int(r.giornata)}ª", _ora(r.decisa), str(int(r.puntate)), _eur(r.puntato),
-                  str(int(r.vinte)), str(int(r.annullate)), _eur(r.utile, True), _eur(r.saldo_dopo)]
-                 for r in regolate.sort_values("giornata", ascending=False).itertuples()]
-        sez_giornate = ("<h2>Giornate regolate</h2>"
-                        + _tabella(["Giornata", "Decisa", "Puntate", "Puntato", "Vinte", "Annullate",
-                                    "Utile", "Saldo"], righe,
-                                   ["", "", "num", "num", "num", "num", "num", "num"]))
-    else:
-        sez_ultima = sez_giornate = ""
-
-    fq = vivo.cartella(stagione) / "qualita.csv"
-    sez_qualita = ""
-    if fq.exists():
-        q = pd.read_csv(fq)
-        righe = [[("Totale" if str(r.giornata) == "totale" else f"{r.giornata}ª"), str(int(r.n)),
-                  _pct(r.p_media), _pct(r.frequenza), _num(r.brier_modello, 4), _num(r.brier_ruolo, 4),
-                  _pct(r.skill, 1, True)] for r in q.itertuples()]
-        sez_qualita = ("<h2>Qualità delle previsioni</h2><p class='nota'>Sui giocatori entrati in campo. "
-                       "Skill: quanto il Brier del modello è più basso di quello della frequenza di gol "
-                       "del ruolo.</p>"
-                       + _tabella(["Giornata", "Giocatori", "P(gol) media", "Frequenza", "Brier modello",
-                                   "Brier ruolo", "Skill"], righe,
-                                  ["", "num", "num", "num", "num", "num", "num"]))
-
-    html = PAGINA_HTML.format(
-        stagione=escape(stagione), aggiornata=_ora(ora), stato=escape(stato[:1].upper() + stato[1:]), kpi=kpi,
-        grafico=_grafico(gior), aperta=sez_aperta, ultima=sez_ultima, giornate=sez_giornate,
-        qualita=sez_qualita, kelly=f"Kelly {_num(KP.c, 1)}, tetti {_pct(KP.cap_giocatore, 0)} a giocatore, "
-                                    f"{_pct(KP.cap_squadra, 0)} a squadra, {_pct(KP.cap_giornata, 0)} a giornata")
-    PAGINA.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PAGINA.with_suffix(".tmp")
-    tmp.write_text(html, encoding="utf-8")
-    os.replace(tmp, PAGINA)
-    return PAGINA
-
-
-PAGINA_HTML = """<!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giocatori come titoli: simulazione in paper</title>
-<style>
-:root {{ --sfondo:#f7f6f2; --carta:#ffffff; --ink:#1d1c1a; --ink2:#5d5a54; --ink3:#8a867e; --riga:#e4e1da;
-  --serie:#2a6fdb; --pos:#1f7a4d; --neg:#b3412e; --neutro:#8a867e; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --sfondo:#141413; --carta:#1e1d1b; --ink:#eceae4; --ink2:#b4b0a7;
-  --ink3:#8a867e; --riga:#34322e; --serie:#6b9ff0; --pos:#5cc08c; --neg:#ec8a73; }} }}
-* {{ box-sizing:border-box; }}
-body {{ margin:0; background:var(--sfondo); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }}
-main {{ max-width:980px; margin:0 auto; padding:24px 16px 48px; }}
-h1 {{ font-size:24px; margin:0 0 4px; }} h2 {{ font-size:18px; margin:32px 0 8px; }}
-.sotto {{ color:var(--ink2); margin:0 0 16px; }}
-.avviso {{ background:var(--carta); border:1px solid var(--riga); border-left:4px solid var(--serie); padding:10px 14px; border-radius:6px; color:var(--ink2); }}
-.stato {{ color:var(--ink2); font-size:14px; margin:12px 0 0; }}
-.kpi {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin:20px 0; }}
-.tile {{ background:var(--carta); border:1px solid var(--riga); border-radius:8px; padding:12px 14px; }}
-.t-nome {{ color:var(--ink2); font-size:13px; }} .t-val {{ font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; }}
-.t-nota {{ color:var(--ink3); font-size:12px; }}
-.grafico {{ background:var(--carta); border:1px solid var(--riga); border-radius:8px; padding:8px; }}
-svg {{ width:100%; height:auto; display:block; }}
-.griglia {{ stroke:var(--riga); stroke-width:1; }} .base {{ stroke:var(--ink3); stroke-dasharray:4 4; }}
-.asse {{ fill:var(--ink3); font-size:12px; }}
-.linea {{ fill:none; stroke:var(--serie); stroke-width:2; stroke-linejoin:round; }}
-.punto .area {{ fill:transparent; }} .punto .segno {{ fill:var(--serie); stroke:var(--carta); stroke-width:2; }}
-.punto:hover .segno, .punto:focus .segno {{ r:6; }} .punto:focus {{ outline:none; }}
-.scorre {{ overflow-x:auto; background:var(--carta); border:1px solid var(--riga); border-radius:8px; }}
-table {{ border-collapse:collapse; width:100%; font-size:14px; }}
-th, td {{ padding:7px 10px; border-bottom:1px solid var(--riga); text-align:left; white-space:nowrap; }}
-th {{ color:var(--ink2); font-weight:600; font-size:13px; }} tr:last-child td {{ border-bottom:none; }}
-.num {{ text-align:right; font-variant-numeric:tabular-nums; }}
-.ruolo {{ color:var(--ink3); font-size:12px; margin-left:4px; }}
-.esito.vinta {{ color:var(--pos); }} .esito.persa {{ color:var(--neg); }} .esito.annullata {{ color:var(--neutro); }}
-.nota, .vuoto {{ color:var(--ink2); font-size:14px; }}
-footer {{ margin-top:40px; color:var(--ink3); font-size:13px; }}
-</style>
-</head>
-<body>
-<main>
-<h1>Giocatori come titoli: simulazione in paper</h1>
-<p class="sotto">Stagione {stagione}. Puntate finte sul "giocatore segna", con Kelly su tutto il listone, partendo da 100 €.</p>
-<div class="avviso"><strong>Le quote sono simulate.</strong> Vengono da un bookmaker finto che segue la stagione ma
-reagisce alla forma più piano del modello, con il suo margine. Gli esiti invece sono veri: il conto dice quanto
-rende il modello contro un mercato così, non che un bookmaker vero pagherebbe.</div>
-<p class="stato">Aggiornata {aggiornata}. {stato}</p>
-<div class="kpi">{kpi}</div>
-<h2>Saldo dopo ogni giornata</h2>
-<div class="grafico">{grafico}</div>
-{aperta}
-{ultima}
-{giornate}
-{qualita}
-<footer>Le puntate si decidono la mattina del giorno della prima partita della giornata e si regolano con i voti
-di fantacalcio.it: chi non entra in campo ha la puntata annullata. {kelly}, puntata minima 1 €.</footer>
-</main>
-</body>
-</html>
-"""
+    d = cartella_pagina()
+    out = {
+        "stagione": stagione, "aggiornata": _iso(ora), "stato": stato[:1].upper() + stato[1:],
+        "budget": BUDGET, "puntata_minima": PUNTATA_MINIMA, "ora_decisione": ORA_DECISIONE,
+        "kelly": {"c": KP.c, "cap_giocatore": KP.cap_giocatore, "cap_squadra": KP.cap_squadra,
+                  "cap_giornata": KP.cap_giornata, "p_gioca_min": KP.p_play_min},
+        "giornate": _record(_leggi(stagione, "giornate", COL_GIORNATE).sort_values("giornata")),
+        "puntate": _record(_leggi(stagione, "puntate", COL_PUNTATE)),
+        "qualita": _record(qualita(stagione)),
+    }
+    _scrivi_file(d / "dati.json", json.dumps(out, ensure_ascii=False))
+    tmp = d / "index.html.tmp"
+    shutil.copyfile(SITO / "index.html", tmp)
+    os.replace(tmp, d / "index.html")
+    return d
 
 
 # --------------------------------------------------------------------------- comandi
 
 def esegui(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print) -> str:
+    gior = _leggi(stagione, "giornate", COL_GIORNATE)
+    ultima = int(dati.presenze(stagione)["matchday"].max())
+    if ultima >= 1 and (gior.empty or int(gior["giornata"].min()) > 1):
+        ricostruisci(stagione, log)
     regola(stagione, log)
     stato = decidi(stagione, ora, log)
     pagina(stagione, stato, ora)
@@ -502,11 +465,11 @@ def esegui(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comando", choices=["esegui", "stato", "pagina"])
+    ap.add_argument("comando", choices=["esegui", "ricostruisci", "stato", "pagina"])
     ap.add_argument("--stagione", default=config.CURRENT_SEASON)
     ap.add_argument("--log", action="store_true", help="scrive anche in data/titoli_vivo/log/")
     a = ap.parse_args(argv)
-    pd.set_option("display.width", 160)
+    pd.set_option("display.width", 200)
 
     log_.setLevel(logging.INFO)
     log_.propagate = False
@@ -524,13 +487,16 @@ def main(argv=None) -> int:
     try:
         if a.comando == "esegui":
             esegui(a.stagione, log=log)
+        elif a.comando == "ricostruisci":
+            ricostruisci(a.stagione, log)
+            pagina(a.stagione, "portafoglio ricostruito")
         elif a.comando == "pagina":
             log(f"[paper] pagina: {pagina(a.stagione)}")
         else:
             gior = _leggi(a.stagione, "giornate", COL_GIORNATE)
             log(f"[paper] saldo {saldo(gior):.2f} €")
             if len(gior):
-                log(gior.to_string(index=False))
+                log(gior.drop(columns=["primo_calcio", "escluse_iniziate"]).to_string(index=False))
     except Exception:
         log_.exception(f"[paper] {a.comando} fallito")
         return 1

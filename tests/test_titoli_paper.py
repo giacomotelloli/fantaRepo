@@ -1,5 +1,8 @@
 """Test della simulazione in paper (senza file di dati veri)."""
 
+import json
+import warnings
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -54,9 +57,48 @@ def test_regola_annulla_vince_e_perde(tmp_path, monkeypatch):
     assert paper.regola(s, log=lambda *_: None) == 0          # una volta sola
 
 
+def test_regola_calcola_il_tasso_atteso_sulle_giocate(tmp_path, monkeypatch):
+    punt = pd.DataFrame({"giornata": 16, "id": [1, 2, 3], "quota": [3.0, 4.0, 5.0], "puntata": [2.0, 1.5, 2.5],
+                         "p_comb": [0.4, 0.2, 0.9]}).reindex(columns=paper.COL_PUNTATE)
+    p, r = paper.regola_puntate(punt, [True, True, False], [True, False, True])
+    assert r["p_attesa_giocate"] == pytest.approx(0.3)       # il 3 non è entrato: non conta
+    assert p["segna"].tolist() == [1.0, 0.0, 0.0]             # senza entrare non segna
+    assert (r["giocate"], r["vinte"], r["annullate"]) == (2, 1, 1)
+
+
+def test_accoda_senza_avvisi_con_colonne_vuote():
+    a = pd.DataFrame({"giornata": [1], "utile": [2.0]})
+    b = pd.DataFrame({"giornata": [2], "utile": [np.nan]})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        d = paper._accoda(a, pd.DataFrame(), b, colonne=["giornata", "utile"])
+    assert d["giornata"].tolist() == [1, 2]
+    assert paper._accoda(pd.DataFrame(), colonne=["x"]).columns.tolist() == ["x"]
+
+
+def test_qualita_preferisce_il_vivo_e_pesa_il_totale(tmp_path, monkeypatch):
+    monkeypatch.setattr(paper.vivo, "RADICE", tmp_path)
+    s = "2026-27"
+    riga = lambda g, n, bm, bb: {"giornata": g, "n": n, "p_media": 0.1, "frequenza": 0.1,
+                                 "brier_modello": bm, "brier_ruolo": bb, "skill": 1 - bm / bb}
+    paper._scrivi(s, "qualita", pd.DataFrame([riga(1, 100, 0.08, 0.10), riga(2, 300, 0.09, 0.10)])
+                  .assign(modo=paper.RICOSTRUITA))
+    pd.DataFrame([riga(2, 200, 0.06, 0.10), riga("totale", 200, 0.06, 0.10)]).to_csv(
+        paper.vivo.cartella(s) / "qualita.csv", index=False)
+    q = paper.qualita(s)
+    assert q["giornata"].tolist() == [1, 2, "totale"]
+    assert q["modo"].tolist()[:2] == [paper.RICOSTRUITA, paper.DAL_VIVO]
+    tot = q.iloc[-1]
+    assert tot["n"] == 300
+    assert tot["brier_modello"] == pytest.approx((100 * 0.08 + 200 * 0.06) / 300)
+    assert tot["skill"] == pytest.approx(1 - tot["brier_modello"] / 0.10)
+
+
 def test_pagina_senza_dati(tmp_path, monkeypatch):
     monkeypatch.setattr(paper.vivo, "RADICE", tmp_path)
-    monkeypatch.setattr(paper, "PAGINA", tmp_path / "pagina" / "index.html")
-    f = paper.pagina("2026-27", "giornata 16: orari non ancora su football-data")
-    testo = f.read_text(encoding="utf-8")
-    assert "100,00 €" in testo and "quote sono simulate" in testo
+    d = paper.pagina("2026-27", "giornata 16: orari non ancora su football-data")
+    dati = json.loads((d / "dati.json").read_text(encoding="utf-8"))
+    assert dati["budget"] == paper.BUDGET and dati["giornate"] == [] and dati["puntate"] == []
+    assert dati["stato"].startswith("Giornata 16")
+    html = (d / "index.html").read_text(encoding="utf-8")
+    assert "dati.json" in html and "quote sono simulate" in html

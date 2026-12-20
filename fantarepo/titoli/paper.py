@@ -59,7 +59,8 @@ import pandas as pd
 
 from fantarepo import config
 from fantarepo.datasets.calendar import load_calendar
-from fantarepo.titoli import dati, mercato, portafoglio, previsore, vivo
+from fantarepo.models.dixon_coles import DCParams
+from fantarepo.titoli import dati, mercato, portafoglio, previsore, servizio, tasso, vivo
 from fantarepo.titoli.portafoglio import ParametriKelly
 
 BUDGET = 100.0
@@ -298,11 +299,10 @@ def decidi(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print
         return "stagione finita"
     gior = _leggi(stagione, "giornate", COL_GIORNATE)
     if t in set(gior["giornata"].astype(int)):
-        fine, dal = attesa_voti(stagione, t)
+        _, dal = attesa_voti(stagione, t)
         if dal is None:
             return f"giornata {t} decisa, in attesa dei voti"
-        return (f"giornata {t} decisa: ultima partita il {fine.tz_convert(vivo.TZ):%d/%m alle %H:%M}, "
-                f"si regola con i voti, attesi dal {dal.tz_convert(vivo.TZ):%d/%m alle %H:%M}")
+        return f"giornata {t} decisa, voti attesi dal {dal.tz_convert(vivo.TZ):%d/%m alle %H:%M}"
     ko = inizi(stagione, t)
     if ko.isna().all():
         msg = f"giornata {t}: orari non ancora su football-data, si decide più avanti"
@@ -474,8 +474,46 @@ def _giornate_pagina(stagione: str) -> list:
     return righe
 
 
+def _stimati(stagione: str) -> dict:
+    """Listone e priori della stagione: non cambiano, si calcolano una volta e si salvano."""
+    f = cartella(stagione) / "modello.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    pr = vivo.priori(stagione)
+    car = tasso.caratteri(stagione)
+    m = {"listone": {"giocatori": int(len(car)),
+                     "per_ruolo": {k: int(v) for k, v in car["role"].value_counts().items()}},
+         "priori": {"stagione_stima": dati.stagione_precedente(stagione),
+                    "tasso_ruolo": {k: float(np.exp(v)) for k, v in pr.ruolo.items()},
+                    "coef": {k: float(v) for k, v in pr.coef.items()},
+                    "forma": {k: float(v) for k, v in pr.forma.items()}}}
+    _scrivi_file(f, json.dumps(m, ensure_ascii=False))
+    return m
+
+
+def modello(stagione: str) -> dict:
+    """I parametri in uso, per la pagina del modello."""
+    dc = DCParams()
+    base, sg, sp = mercato.SCENARI[SCENARIO]
+    m = {"dixon_coles": {"half_life": dc.half_life, "sigma": dc.sigma, "w_goals": dc.w_goals, "rho": dc.rho,
+                         "promoted": dc.promoted, "stretch": dc.stretch, "window_days": dc.window_days},
+         "previsore": {"lambda_presenze": previsore.LAMBDA_PART, "quantile_prudente": previsore.ALPHA_PRUDENTE,
+                       "p_gioca_nuovo": previsore.P_PLAY_NUOVO},
+         "mercato": {"scenario": SCENARIO, "lento": mercato.LENTO, "aggio": mercato.AGGIO,
+                     "esponente": mercato.ESPONENTE, "sigma_giocatore": sg, "sigma_partita": sp,
+                     "p_gioca_quotato": mercato.P_PLAY_QUOTATO, "z_prudente": mercato.Z_PRUDENTE},
+         "kelly": {"max_scommesse": KP.max_scommesse, "e_min": KP.e_min},
+         "orari": {"ore_voti": vivo.ORE_VOTI, "giorni_recupero": vivo.GIORNI_RECUPERO,
+                   "giri": os.environ.get("TITOLI_ORARI", servizio.DEFAULT_ORARI)}}
+    try:
+        m.update(_stimati(stagione))
+    except Exception as e:                  # la pagina si scrive lo stesso
+        log_.warning(f"[paper] priori e listone per la pagina non disponibili: {e}")
+    return m
+
+
 def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> Path:
-    """Scrive dati.json e copia index.html nella cartella della pagina."""
+    """Scrive dati.json e copia i file del sito (fantarepo/titoli/sito/) nella cartella della pagina."""
     ora = ora if ora is not None else pd.Timestamp.now(tz="UTC")
     d = cartella_pagina()
     out = {
@@ -488,11 +526,14 @@ def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> P
         "puntate": _record(_leggi(stagione, "puntate", COL_PUNTATE)),
         "candidati": _record(_leggi(stagione, "candidati", COL_CANDIDATI)),
         "qualita": _record(qualita(stagione)),
+        "modello": modello(stagione),
     }
     _scrivi_file(d / "dati.json", json.dumps(out, ensure_ascii=False))
-    tmp = d / "index.html.tmp"
-    shutil.copyfile(SITO / "index.html", tmp)
-    os.replace(tmp, d / "index.html")
+    for f in SITO.iterdir():
+        if f.is_file():
+            tmp = d / (f.name + ".tmp")
+            shutil.copyfile(f, tmp)
+            os.replace(tmp, d / f.name)
     return d
 
 

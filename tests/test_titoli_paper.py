@@ -103,6 +103,10 @@ def test_pagina_senza_dati(tmp_path, monkeypatch):
     assert dati["stato"].startswith("Giornata 16")
     html = (d / "index.html").read_text(encoding="utf-8")
     assert "dati.json" in html and "quote sono simulate" in html and "Perché queste puntate" in html
+    assert "modello.html" in html and (d / "stile.css").exists()
+    assert "COME È CALIBRATO" in (d / "modello.html").read_text(encoding="utf-8")
+    m = dati["modello"]
+    assert m["kelly"]["max_scommesse"] == paper.KP.max_scommesse and m["orari"]["ore_voti"] == paper.vivo.ORE_VOTI
 
 
 def test_colonne_candidati_e_puntate():

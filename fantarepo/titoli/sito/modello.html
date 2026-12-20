@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giocatori come titoli · il modello</title>
+<link rel="stylesheet" href="stile.css">
+<style>
+.intro { margin-top: 14px; max-width: 820px; color: var(--ink-2); font-size: 15px; }
+.diagramma svg { display: block; width: 100%; height: auto; }
+.fascia { fill: var(--band); }
+.t-fase { fill: var(--ink-2); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.nodo { cursor: pointer; }
+.nodo rect { fill: var(--surface); stroke: var(--axis); stroke-width: 1; transition: opacity 0.15s; }
+.nodo .n-tit { fill: var(--ink); font-size: 15px; font-weight: 600; }
+.nodo .n-sub { fill: var(--ink-2); font-size: 12px; }
+.nodo:hover rect { stroke: var(--ink-2); }
+.nodo:focus { outline: none; }
+.nodo:focus-visible rect { stroke: var(--s1); stroke-width: 2; }
+.nodo.scelto rect { stroke: var(--s1); stroke-width: 2.5; }
+.nodo.vicino rect { stroke: var(--ink-2); stroke-width: 1.5; }
+.diagramma.attivo .nodo:not(.scelto):not(.vicino) { opacity: 0.38; }
+.arco { fill: none; stroke: var(--axis); stroke-width: 1.5; }
+.arco.attivo { stroke: var(--s1); stroke-width: 2; }
+.diagramma.attivo .arco:not(.attivo), .diagramma.attivo .t-arco:not(.attivo) { opacity: 0.3; }
+.t-arco { fill: var(--ink-2); font-size: 12px; }
+.freccia { fill: var(--axis); }
+.freccia.blu { fill: var(--s1); }
+.lista-mob { display: none; }
+@media (max-width: 720px) {
+  .diagramma { display: none; }
+  .lista-mob { display: block; }
+}
+.fase-mob { margin-bottom: 14px; }
+.fase-mob h3 { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-2); margin: 0 0 6px; }
+.fase-mob .bottoni { display: grid; gap: 8px; }
+.bt-mod { text-align: left; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); cursor: pointer; }
+.bt-mod span { display: block; font-size: 13px; color: var(--ink-2); }
+.bt-mod[aria-pressed="true"] { border: 2px solid var(--s1); padding: 9px 11px; }
+.scheda-testa { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.scheda-testa h2 { font-size: 22px; margin: 0; }
+.sintesi { margin-top: 6px; font-size: 15px; max-width: 860px; }
+.flusso { display: grid; grid-template-columns: 1fr auto 1.35fr auto 1fr; gap: 10px; margin-top: 18px; align-items: stretch; }
+.blocco { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; }
+.blocco h3, .sotto h3 { font-size: 12px; letter-spacing: 0.08em; color: var(--ink-2); margin: 0 0 10px; }
+.blocco ul, .blocco ol { margin: 0; padding-left: 18px; }
+.blocco li { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
+.blocco li:last-child { margin-bottom: 0; }
+.passa { align-self: center; color: var(--ink-2); font-size: 22px; }
+@media (max-width: 900px) {
+  .flusso { grid-template-columns: 1fr; }
+  .passa { justify-self: center; transform: rotate(90deg); line-height: 1; }
+}
+.da { display: block; margin-top: 3px; font-size: 12px; color: var(--ink-2); }
+.chip-mod { font: inherit; font-size: 12px; padding: 1px 9px; margin: 3px 4px 0 0; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip-mod:hover { border-color: var(--s1); }
+.chip-mod.esterno { cursor: default; color: var(--ink-2); }
+.chip-mod.esterno:hover { border-color: var(--border); }
+.sotto { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 16px; }
+@media (max-width: 900px) { .sotto { grid-template-columns: 1fr; } }
+.sotto .blocco p { font-size: 14px; line-height: 1.55; }
+.sotto .blocco p + p { margin-top: 8px; }
+.formula { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; line-height: 1.6;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 12px;
+  white-space: pre-wrap; }
+.kv { width: 100%; font-size: 14px; }
+.kv td { padding: 6px 0; border-bottom: 1px solid var(--grid); white-space: normal; }
+.kv td:last-child { text-align: right; font-variant-numeric: tabular-nums; padding-left: 12px; }
+.kv tr:last-child td { border-bottom: none; }
+.codice { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+.codice code { font-size: 12px; }
+.vuota { color: var(--ink-2); font-size: 15px; padding: 8px 0; }
+.giornata-passi { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.giornata-passi li { display: grid; grid-template-columns: 180px 1fr; gap: 6px 18px; padding-bottom: 14px; border-bottom: 1px solid var(--grid); }
+.giornata-passi li:last-child { border-bottom: none; padding-bottom: 0; }
+@media (max-width: 640px) { .giornata-passi li { grid-template-columns: 1fr; } }
+.giornata-passi .quando-p { font-weight: 600; font-size: 14px; }
+.giornata-passi p { font-size: 14px; line-height: 1.55; }
+a { color: var(--s1); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <nav class="nav" aria-label="Pagine"><a href="./">Portafoglio</a><a href="modello.html" aria-current="page">Il modello</a></nav>
+  <div class="testa">
+    <div>
+      <h1>Il modello</h1>
+      <p class="sub">Come una giornata di Serie A diventa una schedina · stagione <span id="stagione"></span></p>
+    </div>
+    <p class="stato"><span id="aggiornata"></span></p>
+  </div>
+  <p class="intro">Ogni riquadro è un pezzo del programma che gira su domus. Clicca un componente per vedere cosa
+    riceve, cosa ci fa, come è stato tarato e cosa passa ai componenti dopo, con i valori di oggi. Le frecce seguono i dati.</p>
+
+  <section class="card" aria-labelledby="t-comp">
+    <header><div><h2 id="t-comp">I componenti</h2>
+      <p class="nota">Dall'alto in basso: i dati, le stime, le quote, la decisione, l'esito. Il saldo torna a Kelly e fissa le puntate della giornata dopo.</p></div></header>
+    <div class="diagramma" id="diagramma"></div>
+    <div class="lista-mob" id="lista-mob"></div>
+  </section>
+
+  <section class="card" id="scheda" aria-live="polite"></section>
+
+  <section class="card" aria-labelledby="t-giorno">
+    <header><div><h2 id="t-giorno">Una giornata, passo per passo</h2>
+      <p class="nota">Quando gira ogni componente. Domus fa un giro alle <span id="giri"></span>; ogni giro fa solo quello che è il momento di fare.</p></div></header>
+    <ol class="giornata-passi" id="passi"></ol>
+  </section>
+</main>
+</div>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+const eur = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
+const eurS = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", signDisplay: "exceptZero" });
+const pct = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0 });
+const pct1 = new Intl.NumberFormat("it-IT", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pctS = new Intl.NumberFormat("it-IT", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
+const num = (x, d = 2) => Number(x).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
+const quando = iso => iso ? new Date(iso).toLocaleString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit",
+  hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }) : "–";
+const nG = n => `${n}ª giornata`;
+
+function h(tag, attrs, ...figli) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of figli.flat()) if (f != null && f !== false) e.append(f instanceof Node ? f : document.createTextNode(String(f)));
+  return e;
+}
+function s(tag, attrs, padre) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) e.setAttribute(k, v);
+  if (padre) padre.appendChild(e);
+  return e;
+}
+function testo(padre, x, y, t, cls, anchor) {
+  const e = s("text", { x, y, class: cls, "text-anchor": anchor || "start" }, padre);
+  e.textContent = t;
+  return e;
+}
+
+let D = null, M = {}, scelto = null;
+
+// ------------------------------------------------------------------ lo stato di oggi, dai dati del server
+function stato() {
+  const g = [...D.giornate].sort((a, b) => a.giornata - b.giornata);
+  const reg = g.filter(x => x.regolata === 1), ultimaReg = reg[reg.length - 1] || null;
+  const decisa = g[g.length - 1] || null, aperta = g.find(x => x.regolata !== 1) || null;
+  const saldo = ultimaReg ? ultimaReg.saldo_dopo : D.budget;
+  const tot = (D.qualita || []).find(q => q.giornata === "totale");
+  return { g, reg, ultimaReg, decisa, aperta, saldo, tot };
+}
+
+// ------------------------------------------------------------------ i componenti
+function moduli() {
+  const md = D.modello || {}, k = D.kelly, st = stato();
+  const pr = md.priori, dc = md.dixon_coles || {}, mk = md.mercato || {}, pv = md.previsore || {}, or = md.orari || {};
+  const ruoli = { D: "difensori", C: "centrocampisti", A: "attaccanti" };
+  const margine = p => (1 + mk.aggio) * Math.pow(p, mk.esponente - 1) - 1;
+  const w = st.g.filter(x => x.w_modello != null);
+  const oggi = (...righe) => righe.filter(Boolean);
+  return {
+    listone: {
+      titolo: "Listone", sub: "quotazioni fantacalcio.it", fase: 0, col: 0,
+      quando: "una volta, a inizio stagione",
+      sintesi: "Chi può essere scommesso: tutti i giocatori di movimento della Serie A, con ruolo, squadra e quotazione.",
+      entra: [["il file delle quotazioni della stagione di fantacalcio.it", null]],
+      fa: ["Legge ruolo, squadra e quotazione iniziale di ogni giocatore.",
+           "Tiene difensori, centrocampisti e attaccanti; i portieri restano fuori.",
+           "Chi entra in campo senza essere nel listone si aggiunge con la quotazione mediana del suo ruolo."],
+      calibra: ["Niente da tarare: sono dati."],
+      esce: [["ruolo, squadra e quotazione di ogni giocatore", "priori"]],
+      oggi: oggi(md.listone && ["Giocatori", String(md.listone.giocatori)],
+        ...(md.listone ? ["D", "C", "A"].filter(r => r in md.listone.per_ruolo)
+          .map(r => [ruoli[r], String(md.listone.per_ruolo[r])]) : [])),
+      codice: "titoli/dati.py, titoli/tasso.py · caratteri()",
+    },
+    voti: {
+      titolo: "Voti", sub: "fantacalcio.it, dopo la giornata", fase: 0, col: 1,
+      quando: `dopo ogni giornata: domus li cerca dal primo giro ${or.ore_voti || 14} ore dopo l'inizio dell'ultima partita`,
+      sintesi: "Chi è entrato in campo e chi ha segnato. Servono per aggiornare il modello e per regolare le puntate.",
+      entra: [["il file dei voti della giornata, scaricato da domus con l'account fantacalcio.it", null]],
+      fa: ["Per ogni giocatore della giornata: se è entrato in campo, i gol, i rigori.",
+           "Chi compare nel file è entrato in campo, anche senza voto: è questo che decide se una puntata vale o è annullata.",
+           "Gol = gol su azione + rigori segnati.",
+           `Una partita giocata più di ${or.giorni_recupero || 4} giorni dopo la prima della giornata è un recupero: non si aspetta, la giornata si chiude senza.`],
+      calibra: ["Niente da tarare: sono dati. Se domus non riesce a scaricarli, li può mandare il PC."],
+      esce: [["presenze e gol della giornata", "previsore"], ["chi è entrato e chi ha segnato", "regolamento"],
+             ["la stagione intera, per la priori dell'anno dopo", "priori"]],
+      oggi: oggi(st.ultimaReg && ["Voti scaricati fino alla", nG(st.ultimaReg.giornata)],
+        st.aperta && st.aperta.voti_dal && [`Voti della ${nG(st.aperta.giornata)} cercati dal`, quando(st.aperta.voti_dal)]),
+      codice: "scraping/fantavoti.py, titoli/vivo.py · aggiorna()",
+    },
+    risultati: {
+      titolo: "Risultati e orari", sub: "football-data.co.uk", fase: 0, col: 2,
+      quando: "a ogni giro di domus",
+      sintesi: "I risultati delle partite giocate e gli orari di quelle in programma. Dicono anche quando fare ogni cosa.",
+      entra: [["risultati e tiri in porta di football-data.co.uk, anche delle stagioni passate", null],
+              ["le prossime partite con gli orari", null], ["il calendario della stagione di fantacalcio.it", null]],
+      fa: ["Raccoglie i risultati di tutte le partite giocate.",
+           "Il calendario dice a quale giornata appartiene ogni partita e chi gioca in casa.",
+           "Gli orari dicono quando si decide (la mattina della prima partita), quali partite sono già iniziate e quando cercare i voti."],
+      calibra: ["Niente da tarare: sono dati. Se football-data non risponde, il giro va avanti con i dati del giro prima."],
+      esce: [["partite e gol fino a ieri", "dixon"], ["gli orari: partite già iniziate", "selezione"],
+             ["gli orari: quando si decide", "schedina"], ["gli orari: quando cercare i voti", "regolamento"]],
+      oggi: oggi(st.aperta && st.aperta.ultima_partita && [`Ultima partita della ${nG(st.aperta.giornata)}`, quando(st.aperta.ultima_partita)],
+        or.giri && ["Giri di domus", or.giri.split(",").join(", ")]),
+      codice: "datasets/football_data.py, datasets/calendar.py, titoli/vivo.py · orari()",
+    },
+    priori: {
+      titolo: "Priori", sub: "Bayes empirico", fase: 1, col: 0,
+      quando: "una volta, a inizio stagione",
+      sintesi: "Il punto di partenza di ogni giocatore: quanto segna prima di vederlo giocare quest'anno, e quanto se ne è sicuri.",
+      entra: [["ruolo e quotazione", "listone"], ["presenze, gol e rigori della stagione prima", "voti"]],
+      fa: ["Calcola per ogni giocatore la storia dei gol (gol per presenza della stagione prima, ristretti verso la media del ruolo con 10 presenze fittizie), se tira i rigori, se è nuovo in Serie A.",
+           "Ne ricava il tasso atteso θ̄: i gol a presenza in una partita in cui la squadra ha un attacco nella media.",
+           "Dà a ogni giocatore una Gamma di partenza per il tasso, (a₀, b₀): media θ̄, incertezza che dipende dal ruolo."],
+      calibra: [`Bayes empirico sulla stagione ${pr ? pr.stagione_stima : "prima"}: i coefficienti γ e la forma a di ogni ruolo sono quelli che rendono più probabili i gol stagionali osservati quell'anno, date le esposizioni.`,
+                "Mediando la Poisson sulla Gamma, i gol di una stagione seguono una binomiale negativa: è la verosimiglianza che si massimizza. Si stima una volta e vale per tutta la stagione."],
+      formula: "log θ̄ = γ ruolo + γq · log(Qt/10) + γh · h + γk · rigorista + γn · nuovo\nθ ~ Gamma(a ruolo, a ruolo / θ̄)      incertezza relativa 1/√a",
+      esce: [["a₀, b₀: tasso di partenza e sua incertezza", "previsore"]],
+      oggi: pr ? [
+        ...Object.entries(pr.tasso_ruolo).map(([r, v]) => [`Tasso di partenza, ${ruoli[r] || r}`, `${num(v, 3)} gol a presenza`]),
+        ["Coefficienti γ", Object.entries(pr.coef).map(([c, v]) => `${c} ${v >= 0 ? "+" : "−"}${num(Math.abs(v), 2)}`).join(" · ")],
+        ["Forma a per ruolo", Object.entries(pr.forma).map(([r, v]) => `${r} ${num(v, 1)}`).join(" · ")],
+      ] : [],
+      codice: "titoli/tasso.py · stima_priori()",
+    },
+    previsore: {
+      titolo: "Previsore", sub: "Gamma-Poisson", fase: 1, col: 1,
+      quando: "ogni giornata: si aggiorna con i voti e prevede la giornata dopo",
+      sintesi: "La probabilità che ogni giocatore segni se entra in campo, e quella che entri.",
+      entra: [["a₀, b₀", "priori"], ["presenze e gol delle giornate giocate", "voti"], ["gol attesi μ della squadra in questa partita", "dixon"]],
+      fa: ["Esposizione w: i gol attesi della squadra in questa partita divisi per la media della lega.",
+           "p: probabilità di segnare almeno un gol se entra in campo, dalla Gamma aggiornata del giocatore.",
+           `p prudente: lo stesso calcolo con il tasso al quantile ${pct.format(pv.quantile_prudente || 0.3)} invece che alla media.`,
+           `p gioca: media mobile delle presenze; chi non ha storia parte dal ${pct.format(pv.p_gioca_nuovo || 0.3)}.`,
+           "Dopo la giornata aggiorna il tasso con i gol fatti e l'esposizione avuta."],
+      calibra: ["Qui non si stima niente di nuovo: il tasso di ogni giocatore si aggiorna con i voti con la regola di Bayes (a + gol, b + w), partendo dalla priori.",
+                `Due numeri sono fissati a priori, non ottimizzati: il peso del passato nella probabilità di giocare (${num(pv.lambda_presenze || 0.6, 1)}) e il quantile della stima prudente (${pct.format(pv.quantile_prudente || 0.3)}).`],
+      formula: "w = μ squadra / media μ della lega\np = 1 − ( b / (b + w) )ᵃ\ndopo la giornata:  a ← a + gol,  b ← b + w\np gioca ← λ · p gioca + (1 − λ) · [è entrato]",
+      esce: [["p, p prudente, p gioca", "combinatore"], ["p gioca", "selezione"], ["gol ed esposizioni di ognuno", "quote"]],
+      oggi: oggi(st.tot && ["Qualità, tutte le giornate", `skill ${pctS.format(st.tot.skill)} su ${st.tot.n} presenze`],
+        st.tot && ["Brier modello / ruolo", `${num(st.tot.brier_modello, 4)} / ${num(st.tot.brier_ruolo, 4)}`]),
+      nota: "La skill dice di quanto il Brier del modello è più basso di quello della sola frequenza di gol del ruolo: positivo vuol dire che il modello distingue chi segna di più.",
+      codice: "titoli/previsore.py · tabella(), titoli/tasso.py · psi()",
+    },
+    dixon: {
+      titolo: "Dixon-Coles", sub: "gol attesi delle squadre", fase: 1, col: 2,
+      quando: "ogni giornata, prima delle partite",
+      sintesi: "Quanti gol si aspetta da ogni squadra in ogni partita, e la probabilità di ogni punteggio.",
+      entra: [["partite e gol fino a ieri", "risultati"]],
+      fa: ["Stima un attacco e una difesa per ogni squadra e il vantaggio del campo.",
+           "Per ogni partita della giornata dà i gol attesi delle due squadre e la matrice delle probabilità di ogni punteggio.",
+           "Per la giornata da giocare usa solo le partite giocate prima, senza gli anticipi della stessa giornata."],
+      calibra: [`Ristimato a ogni giornata sulle partite degli ultimi ${Math.round((dc.window_days || 1100) / 365)} anni, pesate per età: una partita pesa la metà dopo ${dc.half_life || 270} giorni. Il bersaglio mescola gol (${pct.format(dc.w_goals || 0.6)}) e tiri in porta.`,
+                `Un prior (σ ${num(dc.sigma || 1.5, 1)}) tiene vicino alla media chi ha pochi dati; le neopromosse partono più deboli (${num(dc.promoted || -0.2, 1)}). ρ = ${num(dc.rho || -0.08, 2)} corregge i punteggi bassi e un fattore ${num(dc.stretch || 1.15, 2)} allarga la distanza fra le squadre in previsione.`,
+                "Questi iperparametri sono stati scelti una volta, sulle stagioni dal 2012-13 al 2018-19, minimizzando l'errore delle probabilità dei risultati (RPS)."],
+      formula: "log λ casa = vantaggio campo + attacco(casa) − difesa(trasferta)\nP(x, y) = τρ(x, y) · Poisson(x; λ casa) · Poisson(y; λ trasferta)",
+      esce: [["gol attesi μ di ogni squadra", "previsore"], ["probabilità dei punteggi", "scenari"]],
+      oggi: [],
+      codice: "models/dixon_coles.py, titoli/vivo.py · contesto_giornata()",
+    },
+    quote: {
+      titolo: "Quote simulate", sub: "bookmaker simulato", fase: 2, col: 0,
+      quando: "ogni giornata, prima delle partite",
+      sintesi: "Il bookmaker contro cui si gioca. È simulato: segue la stagione, ma reagisce alla forma più piano del modello, e tiene un margine.",
+      entra: [["la tabella del previsore: priori, gol ed esposizioni fino alla giornata prima, p gioca", "previsore"]],
+      fa: [`La probabilità del bookmaker è quella del modello con la priori che pesa ${num(mk.lento || 3, 0)} volte di più: cambia idea più lentamente quando un giocatore segna o non segna.`,
+           `Si aggiunge un rumore fisso per giocatore (σ ${num(mk.sigma_giocatore || 0.05, 2)} in logit) e uno per giocatore e giornata (σ ${num(mk.sigma_partita || 0.08, 2)}): è sempre lo stesso, così le quote non cambiano fra un giro e l'altro.`,
+           `Il margine: quota = 1 / (${num(1 + (mk.aggio || 0.03), 2)} · p^${num(mk.esponente || 0.95, 2)}), arrotondata per difetto al centesimo. Cresce sulle quote lunghe: ${pct.format(margine(0.3))} a p = 30%, ${pct.format(margine(0.1))} a p = 10%.`,
+           `Si quotano solo i giocatori che giocano con probabilità almeno del ${pct.format(mk.p_gioca_quotato || 0.3)}.`],
+      calibra: ["Non è tarato su quote vere: i parametri sono scelti per avere un mercato credibile ma più lento del modello. Per questo il saldo misura il modello contro questo mercato, non contro un bookmaker vero.",
+                "Con quote vere (per esempio da StrikerAPI) cambierebbe solo questo componente; il resto resta uguale."],
+      formula: "p bookmaker = posteriori con la priori pesata " + num(mk.lento || 3, 0) + " volte, + rumore in logit\nquota = ⌊100 / (" + num(1 + (mk.aggio || 0.03), 2) + " · p bookmaker^" + num(mk.esponente || 0.95, 2) + ")⌋ / 100",
+      esce: [["la quota o del \"segna: sì\" di ogni giocatore", "combinatore"]],
+      oggi: oggi(st.decisa && st.decisa.n_quote != null && [`Giocatori quotati nella ${nG(st.decisa.giornata)}`, String(st.decisa.n_quote)]),
+      codice: "titoli/mercato.py · p_lento(), prezzo(); titoli/paper.py · quote_fisse()",
+    },
+    combinatore: {
+      titolo: "Combinatore", sub: "modello + mercato", fase: 2, col: 1,
+      quando: "ogni giornata, ristimato sulle partite giocate",
+      sintesi: "Mette insieme modello e mercato in una sola probabilità, e calcola quanto rende ogni scommessa.",
+      entra: [["p e p prudente", "previsore"], ["quota o", "quote"], ["gli esiti delle partite già giocate, stagione prima compresa", null]],
+      fa: ["Calibra il mercato: dalla quota a una probabilità di mercato, con una regressione logistica che toglie il margine e corregge le distorsioni.",
+           "Mescola modello e mercato sulla scala logit, con peso w al modello: è la p combinata.",
+           "Vantaggio = p combinata × quota − 1: quanto rende in media un euro puntato.",
+           `Vantaggio prudente: lo stesso con la p prudente e con la calibrazione del mercato abbassata di ${num(mk.z_prudente || 0.52, 2)} deviazioni standard.`],
+      calibra: [`k₀, k₁ e w si stimano a ogni giornata per massima verosimiglianza sugli esiti già noti: la stagione prima, con le sue quote simulate, più le giornate già giocate di quest'anno.`,
+                "w misura quanto il modello aggiunge al mercato: 0 vuol dire niente, 1 vuol dire che il mercato non serve.",
+                "Il margine prudente tiene conto dell'incertezza su k₀ e k₁: con poche partite il mercato calibrato è meno sicuro."],
+      formula: "p mercato = σ(k₀ + k₁ · logit(1/o))\nlogit p combinata = w · logit p + (1 − w) · logit p mercato\nvantaggio = p combinata · o − 1",
+      esce: [["p combinata, vantaggio, vantaggio prudente", "selezione"]],
+      oggi: w.length ? [[`Peso del modello, ${nG(w[w.length - 1].giornata)}`, pct.format(w[w.length - 1].w_modello)],
+        ["Nelle giornate finora", `da ${pct.format(Math.min(...w.map(x => x.w_modello)))} a ${pct.format(Math.max(...w.map(x => x.w_modello)))}`]] : [],
+      codice: "titoli/mercato.py · Combinatore",
+    },
+    selezione: {
+      titolo: "Selezione", sub: "chi ha vantaggio", fase: 3, col: 0,
+      quando: "ogni giornata, all'ora della decisione",
+      sintesi: "Dal listone ai candidati: i giocatori su cui vale la pena pensare di puntare.",
+      entra: [["p combinata, vantaggio prudente", "combinatore"], ["p gioca", "previsore"], ["gli orari delle partite", "risultati"]],
+      fa: ["Toglie i giocatori delle partite già iniziate all'ora della decisione.",
+           `Tiene chi gioca con probabilità almeno del ${pct.format(k.p_gioca_min)} e ha vantaggio prudente positivo.`,
+           `Se sono più di ${(md.kelly || {}).max_scommesse || 60}, tiene quelli con il vantaggio prudente più alto.`],
+      calibra: ["Soglie fissate a priori, non ottimizzate sul passato."],
+      esce: [["i candidati", "scenari"]],
+      oggi: st.decisa && st.decisa.n_quote != null ? [[`Imbuto della ${nG(st.decisa.giornata)}`, ""],
+        ["quotati", String(st.decisa.n_quote)],
+        st.decisa.escluse_iniziate ? ["in partite già iniziate", String(st.decisa.escluse_iniziate)] : null,
+        [`giocano almeno al ${pct.format(k.p_gioca_min)}`, String(st.decisa.n_titolari)],
+        ["con vantaggio positivo", String(st.decisa.n_vantaggio)],
+        ["con vantaggio prudente positivo: candidati", String(st.decisa.candidati)]].filter(Boolean) : [],
+      codice: "titoli/paper.py · decidi_giornata()",
+    },
+    scenari: {
+      titolo: "Scenari", sub: `${(k.n_scenari || 2000).toLocaleString("it-IT")} giornate simulate`, fase: 3, col: 1,
+      quando: "ogni giornata, all'ora della decisione",
+      sintesi: "Le puntate di una giornata non sono indipendenti: se una squadra fa quattro gol vincono insieme. Qui si simulano giornate intere.",
+      entra: [["i candidati con p combinata, p gioca, quota", "selezione"], ["la probabilità di ogni punteggio", "dixon"]],
+      fa: [`Simula ${(k.n_scenari || 2000).toLocaleString("it-IT")} giornate possibili.`,
+           "In ognuna: il risultato di ogni partita dalla matrice del Dixon-Coles, chi dei candidati entra in campo, e i gol di ogni squadra divisi fra i suoi giocatori in campo.",
+           "Per ogni puntata e ogni giornata simulata: quanto rende un euro (quota − 1, −1, oppure 0 se annullata)."],
+      calibra: ["La quota di gol di ogni giocatore, ω, si sceglie perché la sua probabilità di segnare negli scenari sia proprio la p combinata. Al massimo il 95% dei gol di una squadra va ai candidati; il resto ad autogol e altri giocatori.",
+                "Il generatore usa un seme fisso per stagione e giornata: rifare la decisione dà le stesse puntate."],
+      formula: "gol della squadra G ~ Poisson(μ), ogni gol al giocatore i con probabilità ωᵢ  ⇒  Xᵢ ~ Poisson(μ · ωᵢ)\nωᵢ tale che  1 − Σ P(G = g) · (1 − ωᵢ)ᵍ = p combinata",
+      esce: [["rendimenti: una riga per giornata simulata, una colonna per candidato", "kelly"]],
+      oggi: oggi(st.decisa && [`Candidati simulati nella ${nG(st.decisa.giornata)}`, String(st.decisa.candidati)]),
+      codice: "titoli/portafoglio.py · scenari()",
+    },
+    kelly: {
+      titolo: "Kelly", sub: "quanto puntare", fase: 3, col: 2,
+      quando: "ogni giornata, all'ora della decisione",
+      sintesi: "Quanto puntare su ogni candidato per far crescere il saldo più in fretta a lungo andare, senza rischiare troppo.",
+      entra: [["rendimenti sugli scenari", "scenari"], ["il saldo", "conto"]],
+      fa: ["Cerca le frazioni del saldo che massimizzano la crescita media del logaritmo del saldo sulle giornate simulate.",
+           `Rispetta i tetti: ${pct.format(k.cap_giocatore)} del saldo per giocatore, ${pct.format(k.cap_squadra)} per squadra, ${pct.format(k.cap_giornata)} per giornata.`,
+           `Punta ${k.c === 0.5 ? "metà" : pct.format(k.c)} della frazione trovata (Kelly frazionario).`],
+      calibra: [`La frazione (${num(k.c, 2)}) e i tetti sono fissati a priori, non ottimizzati sul passato. Con metà Kelly si tiene circa il ${pct.format(k.c * (2 - k.c))} della crescita con il ${pct.format(k.c * k.c)} della varianza, e ci si protegge da probabilità troppo ottimistiche.`,
+                "Con una sola scommessa la frazione ottima è vantaggio / (quota − 1); con tante, correlate, si risolve un problema di ottimizzazione sugli scenari."],
+      formula: "f* = argmax (1/K) Σₖ ln(1 + Σᵢ fᵢ · rᵢ⁽ᵏ⁾)   con i tetti\nf = " + num(k.c, 2) + " · f*\nuna sola scommessa:  f* = max(0, vantaggio / (quota − 1))",
+      esce: [["frazioni f del saldo", "schedina"]],
+      oggi: [["Saldo attuale", eur.format(st.saldo)],
+        ["Tetto per giocatore", eur.format(k.cap_giocatore * st.saldo)],
+        ["Tetto per squadra", eur.format(k.cap_squadra * st.saldo)],
+        ["Tetto per giornata", eur.format(k.cap_giornata * st.saldo)]],
+      codice: "titoli/portafoglio.py · kelly()",
+    },
+    schedina: {
+      titolo: "Schedina", sub: "le puntate", fase: 4, col: 2,
+      quando: `una volta per giornata, al primo giro di domus dopo le ${D.ora_decisione} del giorno della prima partita`,
+      sintesi: "Le frazioni diventano euro: è la schedina che trovi nella pagina del portafoglio.",
+      entra: [["frazioni f", "kelly"], ["il saldo", "conto"], ["gli orari: quando si decide", "risultati"]],
+      fa: ["Puntata = frazione × saldo, arrotondata al centesimo.",
+           `Sotto ${eur.format(D.puntata_minima)} il bookmaker non accetta la puntata: si lascia perdere, senza arrotondare per eccesso.`,
+           "Si decide una volta per giornata e non si cambia più. È una simulazione: nessun soldo vero."],
+      calibra: ["Niente da tarare."],
+      esce: [["le puntate in euro", "regolamento"]],
+      oggi: oggi(st.decisa && ["Ultima schedina", `${nG(st.decisa.giornata)}: ${st.decisa.puntate} puntate per ${eur.format(st.decisa.puntato)}`]),
+      link: st.decisa ? [`Apri la schedina della ${nG(st.decisa.giornata)}`, `./#g${st.decisa.giornata}`] : null,
+      codice: "titoli/paper.py · decidi()",
+    },
+    regolamento: {
+      titolo: "Regolamento", sub: "con i voti", fase: 4, col: 1,
+      quando: `quando escono i voti: dal primo giro ${or.ore_voti || 14} ore dopo l'inizio dell'ultima partita della giornata`,
+      sintesi: "Paga o incassa ogni puntata con gli esiti veri, e mette l'atteso accanto al realizzato.",
+      entra: [["le puntate", "schedina"], ["chi è entrato e chi ha segnato", "voti"], ["gli orari: quando cercare i voti", "risultati"]],
+      fa: ["Entra e segna: vince puntata × (quota − 1).", "Entra e non segna: perde la puntata.",
+           "Non entra in campo: puntata annullata, i soldi tornano indietro.",
+           "Tiene accanto l'atteso (vinte attese, utile atteso) per vedere se le probabilità sono giuste."],
+      calibra: ["Niente da tarare."],
+      formula: "utile per euro = quota − 1 (entra e segna)  ·  −1 (entra, non segna)  ·  0 (non entra)",
+      esce: [["l'utile della giornata", "conto"]],
+      oggi: oggi(st.ultimaReg && ["Ultima giornata regolata", nG(st.ultimaReg.giornata)],
+        st.ultimaReg && ["Com'è andata", st.ultimaReg.giocate ? `${st.ultimaReg.vinte} vinte su ${st.ultimaReg.giocate} in campo, ${eurS.format(st.ultimaReg.utile)}` : "nessuna puntata in campo"],
+        st.aperta && st.aperta.voti_dal && [`Prossima: ${nG(st.aperta.giornata)}`, `voti dal ${quando(st.aperta.voti_dal)}`]),
+      codice: "titoli/paper.py · regola()",
+    },
+    conto: {
+      titolo: "Conto", sub: "il saldo", fase: 4, col: 0,
+      quando: "dopo ogni giornata regolata",
+      sintesi: "Il saldo passa da una giornata all'altra e decide quanto si punta la volta dopo.",
+      entra: [["l'utile della giornata", "regolamento"]],
+      fa: [`Parte da ${eur.format(D.budget)} alla 1ª giornata.`, "Somma al saldo l'utile di ogni giornata.",
+           "Il saldo nuovo fissa le puntate della giornata dopo: dopo una perdita si punta meno, dopo una vincita di più."],
+      calibra: ["Niente da tarare."],
+      formula: "saldo dopo = saldo prima + Σ utili della giornata",
+      esce: [["il saldo", "kelly"], ["il saldo", "schedina"]],
+      oggi: [["Saldo", eur.format(st.saldo)], ["Dall'inizio", `${eurS.format(st.saldo - D.budget)} (${pctS.format(st.saldo / D.budget - 1)})`]],
+      link: ["Vai al portafoglio", "./"],
+      codice: "titoli/paper.py · giornate.csv",
+    },
+  };
+}
+
+// ------------------------------------------------------------------ il diagramma
+const FASI = ["DATI", "STIME", "QUOTE", "DECISIONE", "ESITO"];
+const G = { W: 900, x0: 116, colW: 236, gap: 26, h: 64, y0: 18, passoY: 112 };
+const box = id => {
+  const m = M[id], x = G.x0 + m.col * (G.colW + G.gap), y = G.y0 + m.fase * G.passoY;
+  return { x, y, w: G.colW, h: G.h, cx: x + G.colW / 2, cy: y + G.h / 2 };
+};
+// [da, a, spostamento sull'uscita, spostamento sull'arrivo]; "lunghe" non si disegnano ma si evidenziano
+const ARCHI = [
+  ["listone", "priori", -40, -40], ["voti", "priori", -50, 40], ["voti", "previsore", 0, 0], ["risultati", "dixon", 0, 0],
+  ["priori", "previsore"], ["dixon", "previsore"], ["previsore", "quote", -50, 40], ["previsore", "combinatore", 0, 0],
+  ["quote", "combinatore"], ["combinatore", "selezione", -50, 40], ["dixon", "scenari", 0, 50], ["selezione", "scenari"],
+  ["scenari", "kelly"], ["kelly", "schedina", 0, 0], ["schedina", "regolamento"], ["regolamento", "conto"],
+];
+const LUNGHE = [["voti", "regolamento"], ["risultati", "selezione"], ["risultati", "schedina"], ["risultati", "regolamento"],
+  ["previsore", "selezione"], ["conto", "schedina"], ["conto", "kelly"]];
+
+function percorso(a, b, da = 0, aa = 0) {
+  const A = box(a), B = box(b);
+  if (A.y === B.y) return A.x < B.x ? `M${A.x + A.w},${A.cy}H${B.x - 3}` : `M${A.x},${A.cy}H${B.x + B.w + 3}`;
+  const sx = A.cx + da, sy = A.y + A.h, tx = B.cx + aa, ty = B.y - 3;
+  if (sx === tx) return `M${sx},${sy}V${ty}`;
+  const my = B.y - 22, r = 8, dir = tx > sx ? 1 : -1;
+  return `M${sx},${sy}V${my - r}Q${sx},${my} ${sx + dir * r},${my}H${tx - dir * r}Q${tx},${my} ${tx},${my + r}V${ty}`;
+}
+
+function diagramma() {
+  const box0 = $("#diagramma"), alto = G.y0 + 4 * G.passoY + G.h + 44;
+  const svg = s("svg", { viewBox: `0 0 ${G.W} ${alto}`, role: "group", "aria-label": "Diagramma dei componenti del modello" });
+  const defs = s("defs", null, svg);
+  for (const [id, cls] of [["fr", "freccia"], ["fr-blu", "freccia blu"]]) {
+    const m = s("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+    s("path", { d: "M0,0L10,5L0,10z", class: cls }, m);
+  }
+  FASI.forEach((f, i) => {
+    const y = G.y0 + i * G.passoY - 14;
+    if (i % 2 === 0) s("rect", { x: 0, y, width: G.W, height: G.passoY, rx: 10, class: "fascia" }, svg);
+    testo(svg, 12, G.y0 + i * G.passoY + G.h / 2 + 4, f, "t-fase");
+  });
+  const archi = [];
+  for (const [a, b, da, aa] of ARCHI) {
+    const p = s("path", { d: percorso(a, b, da, aa), class: "arco", "marker-end": "url(#fr)" }, svg);
+    archi.push({ a, b, p });
+  }
+  // il saldo torna a Kelly: sotto lo schema e su per il lato destro
+  const C = box("conto"), K = box("kelly"), yb = C.y + C.h + 22, xd = K.x + K.w + 18, r = 8;
+  const giro = s("path", { class: "arco", "marker-end": "url(#fr)",
+    d: `M${C.cx},${C.y + C.h}V${yb - r}Q${C.cx},${yb} ${C.cx + r},${yb}H${xd - r}Q${xd},${yb} ${xd},${yb - r}V${K.cy + r}Q${xd},${K.cy} ${xd - r},${K.cy}H${K.x + K.w + 3}` }, svg);
+  archi.push({ a: "conto", b: "kelly", p: giro });
+  const tg = testo(svg, (C.cx + xd) / 2, yb - 6, "saldo", "t-arco", "middle");
+  archi.push({ a: "conto", b: "kelly", p: tg });
+
+  for (const [id, m] of Object.entries(M)) {
+    const b = box(id);
+    const g = s("g", { class: "nodo", tabindex: 0, role: "button", "data-id": id, "aria-label": `${m.titolo}: ${m.sub}` }, svg);
+    s("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }, g);
+    testo(g, b.x + 14, b.y + 27, m.titolo, "n-tit");
+    testo(g, b.x + 14, b.y + 47, m.sub, "n-sub");
+    g.addEventListener("click", () => seleziona(id, true));
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); seleziona(id, true); } });
+  }
+  box0.replaceChildren(svg);
+  box0._archi = archi;
+}
+
+function listaMobile() {
+  const box0 = $("#lista-mob");
+  box0.replaceChildren(...FASI.map((f, i) => h("div", { class: "fase-mob" }, h("h3", null, f),
+    h("div", { class: "bottoni" }, Object.entries(M).filter(([, m]) => m.fase === i).sort((a, b) => a[1].col - b[1].col)
+      .map(([id, m]) => h("button", { class: "bt-mod", "data-id": id, "aria-pressed": "false", onclick: () => seleziona(id, true) },
+        m.titolo, h("span", null, m.sub)))))));
+}
+
+function vicini(id) {
+  const v = new Set();
+  for (const [a, b] of [...ARCHI, ...LUNGHE, ["conto", "kelly"]]) { if (a === id) v.add(b); if (b === id) v.add(a); }
+  return v;
+}
+
+// ------------------------------------------------------------------ la scheda
+function chip(id, testoChip) {
+  if (!id) return h("span", { class: "chip-mod esterno" }, testoChip || "dall'esterno");
+  return h("button", { class: "chip-mod", onclick: () => seleziona(id, true) }, testoChip || M[id].titolo);
+}
+
+function scheda() {
+  const box0 = $("#scheda");
+  if (!scelto) {
+    box0.replaceChildren(h("p", { class: "vuota" }, "Clicca un componente del diagramma per aprirne la scheda."));
+    return;
+  }
+  const m = M[scelto];
+  const elenco = (righe, verso) => h("ul", null, righe.map(([t, id]) =>
+    h("li", null, t, h("span", { class: "da" }, verso === "da" ? (id ? "da " : "") : "a ", chip(id)))));
+  const flusso = h("div", { class: "flusso" },
+    h("div", { class: "blocco" }, h("h3", null, "COSA ENTRA"), elenco(m.entra, "da")),
+    h("div", { class: "passa", "aria-hidden": "true" }, "→"),
+    h("div", { class: "blocco" }, h("h3", null, "COSA SUCCEDE"), h("ol", null, m.fa.map(t => h("li", null, t))),
+      m.formula ? h("div", { class: "formula" }, m.formula) : null),
+    h("div", { class: "passa", "aria-hidden": "true" }, "→"),
+    h("div", { class: "blocco" }, h("h3", null, "COSA ESCE"), elenco(m.esce, "a")));
+  const oggi = m.oggi && m.oggi.length ? h("table", { class: "kv" }, h("tbody", null,
+    m.oggi.map(([k, v]) => h("tr", null, h("td", null, k), h("td", null, v))))) : h("p", null, "Niente di specifico da mostrare per oggi.");
+  const sotto = h("div", { class: "sotto" },
+    h("div", { class: "blocco" }, h("h3", null, "COME È CALIBRATO"), m.calibra.map(t => h("p", null, t))),
+    h("div", { class: "blocco" }, h("h3", null, "OGGI"), oggi, m.nota ? h("p", { class: "nota", style: "margin-top:8px" }, m.nota) : null,
+      m.link ? h("p", { style: "margin-top:10px;font-size:14px" }, h("a", { href: m.link[1] }, m.link[0] + " →")) : null));
+  box0.replaceChildren(
+    h("div", { class: "scheda-testa" }, h("h2", null, m.titolo), h("span", { class: "badge" }, m.quando)),
+    h("p", { class: "sintesi" }, m.sintesi), flusso, sotto,
+    h("p", { class: "codice" }, "Nel codice: ", h("code", null, "fantarepo/" + m.codice.split(", ").join(", fantarepo/"))));
+}
+
+function seleziona(id, scorri) {
+  scelto = M[id] ? id : null;
+  if (scelto) history.replaceState(null, "", "#" + scelto);
+  const dia = $("#diagramma"), v = scelto ? vicini(scelto) : new Set();
+  dia.classList.toggle("attivo", !!scelto);
+  dia.querySelectorAll(".nodo").forEach(n => {
+    n.classList.toggle("scelto", n.dataset.id === scelto);
+    n.classList.toggle("vicino", v.has(n.dataset.id));
+  });
+  for (const { a, b, p } of dia._archi || []) {
+    const on = scelto && (a === scelto || b === scelto);
+    p.classList.toggle("attivo", !!on);
+    if (p.tagName === "path") p.setAttribute("marker-end", on ? "url(#fr-blu)" : "url(#fr)");
+  }
+  document.querySelectorAll(".bt-mod").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === scelto)));
+  scheda();
+  if (scorri && scelto) {
+    const r = $("#scheda").getBoundingClientRect();
+    if (r.top > innerHeight * 0.6 || r.top < 0) $("#scheda").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+// ------------------------------------------------------------------ la giornata, passo per passo
+function passi() {
+  const or = (D.modello || {}).orari || {}, giri = (or.giri || "").split(",").filter(Boolean);
+  $("#giri").textContent = giri.length ? giri.join(", ") : "orari fissi";
+  const P = [
+    ["A ogni giro", "Domus aggiorna risultati e orari da football-data. Se è ora, fa i passi qui sotto; se no, aspetta il giro dopo.", ["risultati"]],
+    [`La mattina della prima partita, dalle ${D.ora_decisione}`,
+      "Al primo giro dopo quell'ora (il primo è alle " + (giri[0] || "8:40") + ") si decide la giornata: gol attesi delle squadre, probabilità dei giocatori, quote, combinazione, candidati, scenari, Kelly. Esce la schedina, che non cambia più.",
+      ["dixon", "previsore", "quote", "combinatore", "selezione", "scenari", "kelly", "schedina"]],
+    ["Durante le partite", "Non si fa niente: le puntate sono decise. La pagina mostra quali partite sono finite.", []],
+    [`${or.ore_voti || 14} ore dopo l'inizio dell'ultima partita`,
+      "Escono i voti di fantacalcio.it. Al primo giro dopo quell'ora domus li scarica, regola le puntate, aggiorna il saldo e la qualità delle previsioni.",
+      ["voti", "regolamento", "conto"]],
+    ["Prima della giornata dopo", "Con i voti nuovi il previsore aggiorna il tasso di ogni giocatore e la probabilità che giochi. Il saldo nuovo fissa le puntate della prossima schedina.",
+      ["previsore", "kelly"]],
+    ["Una volta a stagione", "Prima della 1ª giornata: il listone e la priori, stimata sulla stagione prima.", ["listone", "priori"]],
+  ];
+  $("#passi").replaceChildren(...P.map(([q, t, ids]) => h("li", null, h("div", { class: "quando-p" }, q),
+    h("div", null, h("p", null, t), ids.length ? h("div", null, ids.map(id => chip(id))) : null))));
+}
+
+async function carica() {
+  try {
+    D = window.DATI || await (await fetch("dati.json?t=" + Date.now(), { cache: "no-store" })).json();
+  } catch (e) {
+    $("#aggiornata").textContent = "Dati non disponibili: " + e.message;
+    return;
+  }
+  $("#stagione").textContent = D.stagione;
+  $("#aggiornata").textContent = "Dati di " + quando(D.aggiornata);
+  M = moduli();
+  diagramma(); listaMobile(); passi();
+  const dalHash = location.hash.slice(1);
+  seleziona(M[dalHash] ? dalHash : scelto, false);
+}
+addEventListener("hashchange", () => { const id = location.hash.slice(1); if (M[id] && id !== scelto) seleziona(id, true); });
+carica();
+</script>
+</body>
+</html>

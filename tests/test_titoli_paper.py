@@ -99,6 +99,13 @@ def test_pagina_senza_dati(tmp_path, monkeypatch):
     d = paper.pagina("2026-27", "giornata 16: orari non ancora su football-data")
     dati = json.loads((d / "dati.json").read_text(encoding="utf-8"))
     assert dati["budget"] == paper.BUDGET and dati["giornate"] == [] and dati["puntate"] == []
+    assert dati["candidati"] == [] and dati["kelly"]["cap_giocatore"] == paper.KP.cap_giocatore
     assert dati["stato"].startswith("Giornata 16")
     html = (d / "index.html").read_text(encoding="utf-8")
-    assert "dati.json" in html and "quote sono simulate" in html
+    assert "dati.json" in html and "quote sono simulate" in html and "Perché queste puntate" in html
+
+
+def test_colonne_candidati_e_puntate():
+    # le puntate sono i candidati con una puntata, più gli esiti
+    assert paper.COL_PUNTATE[:len(paper.COL_CANDIDATI)] == paper.COL_CANDIDATI
+    assert paper.COL_PUNTATE[len(paper.COL_CANDIDATI):] == ["entrato", "segna", "utile"]

@@ -35,6 +35,7 @@ contro un mercato più lento di lui. Non dice che un bookmaker vero pagherebbe.
 File in data/titoli_vivo/<stagione>/paper/:
 - giornate.csv          una riga per giornata decisa, atteso e (dopo i voti) realizzato.
 - puntate.csv           una riga per puntata, atteso e (dopo i voti) realizzato.
+- candidati.csv         i giocatori arrivati a Kelly in ogni giornata, anche senza puntata.
 - prec_<stagione>.csv   la tabella della stagione prima con le quote, per calibrare.
 - qualita.csv           la qualità delle previsioni delle giornate ricostruite; nella pagina
                         vale quella dal vivo (vivo.py) dove c'è.
@@ -70,12 +71,19 @@ KP = ParametriKelly()
 SITO = Path(__file__).with_name("sito")
 DAL_VIVO, RICOSTRUITA = "dal vivo", "ricostruita"
 
-COL_GIORNATE = ["giornata", "modo", "decisa", "primo_calcio", "saldo_prima", "candidati", "puntate",
-                "puntato", "escluse_iniziate", "w_modello", "utile_atteso", "vinte_attese",
+# n_quote → (meno le partite iniziate) → n_titolari → n_vantaggio → candidati → puntate:
+# l'imbuto della giornata, per spiegare nella pagina come si arriva alle puntate.
+COL_GIORNATE = ["giornata", "modo", "decisa", "primo_calcio", "saldo_prima", "n_quote", "escluse_iniziate",
+                "n_titolari", "n_vantaggio", "candidati", "puntate", "puntato", "w_modello",
+                "utile_atteso", "vinte_attese",
                 "regolata", "giocate", "vinte", "annullate", "p_attesa_giocate", "utile", "saldo_dopo"]
+# kelly_solo: mezza Kelly della puntata da sola; kelly: la frazione scelta sul portafoglio
+# della giornata, con i tetti (tutte e due frazioni del saldo prima della giornata).
 COL_PUNTATE = ["giornata", "id", "nome", "ruolo", "squadra", "avversaria", "casa", "calcio_inizio",
                "quota", "p_gioca", "p", "p_mercato", "p_comb", "vantaggio", "vantaggio_prudente",
-               "puntata", "utile_atteso", "entrato", "segna", "utile"]
+               "kelly_solo", "kelly", "puntata", "utile_atteso", "entrato", "segna", "utile"]
+# tutti i candidati, anche quelli rimasti senza puntata (Kelly a zero o sotto la minima)
+COL_CANDIDATI = [c for c in COL_PUNTATE if c not in ("entrato", "segna", "utile")]
 
 log_ = logging.getLogger("fantarepo.titoli.paper")
 
@@ -169,6 +177,16 @@ def inizi(stagione: str, giornata: int) -> pd.Series:
                       pd.Series(ko.to_numpy(), index=p["team2"])])
 
 
+def attesa_voti(stagione: str, giornata: int) -> tuple:
+    """(inizio dell'ultima partita, ora da cui si cercano i voti), in UTC; (None, None)
+    se football-data non ha gli orari o non si riesce a leggerlo."""
+    try:
+        fine, _ = vivo.fine_giornata(stagione, giornata)
+    except Exception:                       # la pagina si scrive lo stesso
+        return None, None
+    return (None, None) if fine is None else (fine, fine + pd.Timedelta(hours=vivo.ORE_VOTI))
+
+
 def apertura(primo: pd.Timestamp) -> pd.Timestamp:
     """L'ora (UTC) da cui si decide: ORA_DECISIONE del giorno della prima partita."""
     return (primo.tz_convert(vivo.TZ).normalize() + pd.Timedelta(hours=ORA_DECISIONE)).tz_convert("UTC")
@@ -184,8 +202,8 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
                     kickoff: pd.Series, seme: int) -> tuple:
     """Le puntate della giornata t con il saldo W. tab ha già la colonna o delle quote.
 
-    Ritorna (puntate, info). Come kelly_listone nel backtest, più la puntata minima e
-    l'esclusione delle partite iniziate prima di ora.
+    Ritorna (puntate, info, candidati). Come kelly_listone nel backtest, più la puntata
+    minima e l'esclusione delle partite iniziate prima di ora.
     """
     def giocate(d):
         d = d[d["o"].notna() & d["played"].astype(bool)]
@@ -194,6 +212,7 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
     allena = pd.concat([giocate(prec), giocate(tab[tab["matchday"] < t])], ignore_index=True)
     comb = mercato.Combinatore().fit(allena["p"], allena["o"], allena["segna"].astype(float))
     oggi = tab[(tab["matchday"] == t) & tab["o"].notna()].copy()
+    n_quote = len(oggi)
     oggi["kickoff"] = pd.to_datetime(oggi["team"].map(kickoff), utc=True)
     iniziate = oggi["kickoff"].notna() & (oggi["kickoff"] <= ora)
     oggi = oggi[~iniziate]
@@ -202,9 +221,11 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
     oggi["e"] = oggi["p_c"] * oggi["o"] - 1.0
     oggi["e_lo"] = comb.combina_prudente(oggi["p_lo"], oggi["o"]) * oggi["o"] - 1.0
 
-    cand = oggi[(oggi["p_play"] >= KP.p_play_min) & (oggi["e_lo"] > KP.e_min)
-                & oggi["o"].between(KP.quota_min, KP.quota_max)]
+    titolari = oggi["p_play"] >= KP.p_play_min
+    cand = oggi[titolari & (oggi["e_lo"] > KP.e_min) & oggi["o"].between(KP.quota_min, KP.quota_max)]
     cand = cand.nlargest(KP.max_scommesse, "e_lo").reset_index(drop=True)
+    cand["kelly_solo"] = KP.c * np.clip(cand["e"] / (cand["o"] - 1.0), 0.0, None)
+    cand["kelly"] = 0.0
     cand["puntata"] = 0.0
     if len(cand):
         R = portafoglio.scenari(cand, N_SCENARI, np.random.default_rng([seme, 3, t]))
@@ -213,26 +234,29 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
                                      KP.cap_giornata / KP.c)
         s = np.round(f * W, 2)
         s[s < PUNTATA_MINIMA] = 0.0
+        cand["kelly"] = f
         cand["puntata"] = s
+    cand["atteso"] = cand["puntata"] * cand["p_play"] * cand["e"]
+    candidati = pd.DataFrame({
+        "giornata": t, "id": cand["id"].to_numpy(), "nome": cand["name"].to_numpy(),
+        "ruolo": cand["role"].to_numpy(), "squadra": cand["team"].to_numpy(),
+        "avversaria": cand["opp"].to_numpy(), "casa": cand["casa"].to_numpy(),
+        "calcio_inizio": cand["kickoff"].to_numpy(), "quota": cand["o"].to_numpy(),
+        "p_gioca": cand["p_play"].round(4).to_numpy(), "p": cand["p"].round(4).to_numpy(),
+        "p_mercato": cand["p_mkt"].round(4).to_numpy(), "p_comb": cand["p_c"].round(4).to_numpy(),
+        "vantaggio": cand["e"].round(4).to_numpy(), "vantaggio_prudente": cand["e_lo"].round(4).to_numpy(),
+        "kelly_solo": cand["kelly_solo"].round(5).to_numpy(), "kelly": cand["kelly"].round(5).to_numpy(),
+        "puntata": cand["puntata"].to_numpy(), "utile_atteso": cand["atteso"].round(4).to_numpy(),
+    }, columns=COL_CANDIDATI)
+    puntate = candidati[candidati["puntata"] > 0].reindex(columns=COL_PUNTATE).reset_index(drop=True)
     sc = cand[cand["puntata"] > 0]
-    atteso = sc["puntata"] * sc["p_play"] * sc["e"]
-    puntate = pd.DataFrame({
-        "giornata": t, "id": sc["id"].to_numpy(), "nome": sc["name"].to_numpy(),
-        "ruolo": sc["role"].to_numpy(), "squadra": sc["team"].to_numpy(),
-        "avversaria": sc["opp"].to_numpy(), "casa": sc["casa"].to_numpy(),
-        "calcio_inizio": sc["kickoff"].to_numpy(), "quota": sc["o"].to_numpy(),
-        "p_gioca": sc["p_play"].round(4).to_numpy(), "p": sc["p"].round(4).to_numpy(),
-        "p_mercato": sc["p_mkt"].round(4).to_numpy(), "p_comb": sc["p_c"].round(4).to_numpy(),
-        "vantaggio": sc["e"].round(4).to_numpy(), "vantaggio_prudente": sc["e_lo"].round(4).to_numpy(),
-        "puntata": sc["puntata"].to_numpy(), "utile_atteso": atteso.round(4).to_numpy(),
-        "entrato": np.nan, "segna": np.nan, "utile": np.nan,
-    }, columns=COL_PUNTATE)
-    info = {"candidati": int(len(cand)), "puntate": int(len(puntate)),
-            "puntato": round(float(puntate["puntata"].sum()), 2),
-            "escluse_iniziate": int(iniziate.sum()), "w_modello": round(comb.w, 3),
-            "utile_atteso": round(float(atteso.sum()), 4),
+    info = {"n_quote": int(n_quote), "escluse_iniziate": int(iniziate.sum()),
+            "n_titolari": int(titolari.sum()), "n_vantaggio": int((titolari & (oggi["e"] > 0)).sum()),
+            "candidati": int(len(cand)), "puntate": int(len(puntate)),
+            "puntato": round(float(puntate["puntata"].sum()), 2), "w_modello": round(comb.w, 3),
+            "utile_atteso": round(float(sc["atteso"].sum()), 4),
             "vinte_attese": round(float((sc["p_play"] * sc["p_c"]).sum()), 4)}
-    return puntate, info
+    return puntate, info, candidati
 
 
 def regola_puntate(punt: pd.DataFrame, entrato, segna) -> tuple:
@@ -274,7 +298,11 @@ def decidi(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print
         return "stagione finita"
     gior = _leggi(stagione, "giornate", COL_GIORNATE)
     if t in set(gior["giornata"].astype(int)):
-        return f"giornata {t} decisa, in attesa dei voti"
+        fine, dal = attesa_voti(stagione, t)
+        if dal is None:
+            return f"giornata {t} decisa, in attesa dei voti"
+        return (f"giornata {t} decisa: ultima partita il {fine.tz_convert(vivo.TZ):%d/%m alle %H:%M}, "
+                f"si regola con i voti, attesi dal {dal.tz_convert(vivo.TZ):%d/%m alle %H:%M}")
     ko = inizi(stagione, t)
     if ko.isna().all():
         msg = f"giornata {t}: orari non ancora su football-data, si decide più avanti"
@@ -289,8 +317,10 @@ def decidi(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print
 
     tab = _tabella_con_quote(stagione, vivo.priori(stagione), vivo.contesto_giornata(stagione, t))
     W = saldo(gior)
-    puntate, info = decidi_giornata(tab, _tabella_prec(stagione, log), t, W, ora, ko, int(stagione[:4]))
+    puntate, info, cand = decidi_giornata(tab, _tabella_prec(stagione, log), t, W, ora, ko, int(stagione[:4]))
     riga = _riga(t, DAL_VIVO, ora, primo, W, info, None)
+    _scrivi(stagione, "candidati", _accoda(_leggi(stagione, "candidati", COL_CANDIDATI), cand,
+                                           colonne=COL_CANDIDATI))
     _scrivi(stagione, "puntate", _accoda(_leggi(stagione, "puntate", COL_PUNTATE), puntate, colonne=COL_PUNTATE))
     _scrivi(stagione, "giornate", _accoda(gior, pd.DataFrame([riga]), colonne=COL_GIORNATE))
     log(f"[paper] giornata {t}: {info['puntate']} puntate per {info['puntato']:.2f} € su un saldo di "
@@ -386,7 +416,7 @@ def ricostruisci(stagione: str, log: Callable = print) -> int:
     prec = _tabella_prec(stagione, log)
     date = pd.to_datetime(dati.contesto(stagione).groupby("matchday")["date"].min())
 
-    W, righe, tutte = BUDGET, [], []
+    W, righe, tutte, cands = BUDGET, [], [], []
     for t in range(1, ultima + 1):
         ko = inizi(stagione, t)
         primo = ko.min() if ko.notna().any() else (
@@ -396,26 +426,29 @@ def ricostruisci(stagione: str, log: Callable = print) -> int:
             continue
         modo = DAL_VIVO if t in ore_vivo else RICOSTRUITA
         ora = ore_vivo.get(t, apertura(primo))
-        p, info = decidi_giornata(tab, prec, t, W, ora, ko, seme)
+        p, info, c = decidi_giornata(tab, prec, t, W, ora, ko, seme)
         g = tab[tab["matchday"] == t].drop_duplicates("id").set_index("id")
         p, esito = regola_puntate(p, p["id"].map(g["played"]).fillna(False).astype(bool),
                                   p["id"].map(g["segna"]).fillna(False).astype(bool))
         righe.append(_riga(t, modo, ora, primo, W, info, esito))
         tutte.append(p)
+        cands.append(c)
         W = round(W + esito["utile"], 2)
 
     t = ultima + 1
     if t in ore_vivo and t <= dati.GIORNATE:
         tp = _tabella_con_quote(stagione, pr, vivo.contesto_giornata(stagione, t))
         ko = inizi(stagione, t)
-        p, info = decidi_giornata(tp, prec, t, W, ore_vivo[t], ko, seme)
+        p, info, c = decidi_giornata(tp, prec, t, W, ore_vivo[t], ko, seme)
         righe.append(_riga(t, DAL_VIVO, ore_vivo[t], ko.min(), W, info, None))
         tutte.append(p)
+        cands.append(c)
 
     gior = pd.DataFrame(righe).reindex(columns=COL_GIORNATE)
     punt = _accoda(*tutte, colonne=COL_PUNTATE)
     _scrivi(stagione, "giornate", gior)
     _scrivi(stagione, "puntate", punt)
+    _scrivi(stagione, "candidati", _accoda(*cands, colonne=COL_CANDIDATI))
     _scrivi(stagione, "qualita", qualita_ricostruita(stagione, tab))
     reg = _regolate(gior)
     log(f"[paper] portafoglio ricostruito dalla 1ª giornata: {len(gior)} giornate, "
@@ -430,6 +463,17 @@ def _record(df: pd.DataFrame) -> list:
     return json.loads(df.to_json(orient="records", force_ascii=False)) if len(df) else []
 
 
+def _giornate_pagina(stagione: str) -> list:
+    """Le giornate; quelle da regolare con l'ultima partita e l'ora dei voti."""
+    righe = _record(_leggi(stagione, "giornate", COL_GIORNATE).sort_values("giornata"))
+    for r in righe:
+        if r.get("regolata") != 1:
+            fine, dal = attesa_voti(stagione, int(r["giornata"]))
+            r["ultima_partita"] = _iso(fine, "minutes") if fine is not None else None
+            r["voti_dal"] = _iso(dal, "minutes") if dal is not None else None
+    return righe
+
+
 def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> Path:
     """Scrive dati.json e copia index.html nella cartella della pagina."""
     ora = ora if ora is not None else pd.Timestamp.now(tz="UTC")
@@ -438,9 +482,11 @@ def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> P
         "stagione": stagione, "aggiornata": _iso(ora), "stato": stato[:1].upper() + stato[1:],
         "budget": BUDGET, "puntata_minima": PUNTATA_MINIMA, "ora_decisione": ORA_DECISIONE,
         "kelly": {"c": KP.c, "cap_giocatore": KP.cap_giocatore, "cap_squadra": KP.cap_squadra,
-                  "cap_giornata": KP.cap_giornata, "p_gioca_min": KP.p_play_min},
-        "giornate": _record(_leggi(stagione, "giornate", COL_GIORNATE).sort_values("giornata")),
+                  "cap_giornata": KP.cap_giornata, "p_gioca_min": KP.p_play_min,
+                  "n_scenari": N_SCENARI, "quantile_prudente": previsore.ALPHA_PRUDENTE},
+        "giornate": _giornate_pagina(stagione),
         "puntate": _record(_leggi(stagione, "puntate", COL_PUNTATE)),
+        "candidati": _record(_leggi(stagione, "candidati", COL_CANDIDATI)),
         "qualita": _record(qualita(stagione)),
     }
     _scrivi_file(d / "dati.json", json.dumps(out, ensure_ascii=False))
@@ -455,7 +501,9 @@ def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> P
 def esegui(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print) -> str:
     gior = _leggi(stagione, "giornate", COL_GIORNATE)
     ultima = int(dati.presenze(stagione)["matchday"].max())
-    if ultima >= 1 and (gior.empty or int(gior["giornata"].min()) > 1):
+    # si ricostruisce se il registro non parte dalla 1ª o è di una versione senza i candidati
+    if ultima >= 1 and (gior.empty or int(gior["giornata"].min()) > 1
+                        or not (cartella(stagione) / "candidati.csv").exists()):
         ricostruisci(stagione, log)
     regola(stagione, log)
     stato = decidi(stagione, ora, log)

@@ -114,6 +114,37 @@ tbody tr:last-child td { border-bottom: none; }
 .confronto .c-h { font-size: 13px; color: var(--ink-2); font-weight: 600; background: var(--surface-2); }
 .confronto .c-l { color: var(--ink-2); font-size: 14px; }
 .confronto .c-v { text-align: right; }
+.det-corpo { display: grid; grid-template-columns: minmax(300px, 440px) 1fr; gap: 24px; margin-top: 14px; align-items: start; }
+@media (max-width: 860px) { .det-corpo { grid-template-columns: 1fr; } }
+.schedina { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.sch-testa { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 14px 16px;
+  border-bottom: 1px dashed var(--axis); }
+.sch-tit { font-weight: 700; font-size: 15px; letter-spacing: 0.02em; text-transform: uppercase; }
+.sch-sub, .sch-n { font-size: 13px; color: var(--ink-2); }
+.sch-n { white-space: nowrap; }
+.sch-vuota { padding: 16px; font-size: 14px; color: var(--ink-2); }
+.sch-riga { padding: 14px 16px; border-bottom: 1px dashed var(--axis); display: grid; gap: 4px; }
+.sch-gioc b { font-size: 16px; }
+.sch-partita { font-size: 13px; color: var(--ink-2); }
+.sch-evento { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 14px; }
+.sch-quota { font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 1px 8px; }
+.sch-soldi { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 14px; color: var(--ink-2); }
+.sch-soldi b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sch-esito { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-top: 2px; }
+.sch-esito b { font-variant-numeric: tabular-nums; }
+.sch-perche { font-size: 13px; color: var(--ink-2); margin-top: 6px; line-height: 1.45; }
+.sch-piede { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 14px 16px; font-size: 14px; }
+.sch-piede span { color: var(--ink-2); }
+.sch-piede b { text-align: right; font-variant-numeric: tabular-nums; }
+.str-tit { font-size: 15px; margin: 0 0 10px; }
+.strategia ol { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: passo; }
+.strategia li { counter-increment: passo; position: relative; padding-left: 34px; margin-bottom: 14px; }
+.strategia li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.strategia h4 { margin: 0 0 2px; font-size: 14px; }
+.strategia p { font-size: 14px; line-height: 1.55; }
+.confronto.dentro { margin-top: 0; }
 .esito { display: inline-flex; align-items: center; gap: 6px; }
 .esito i { font-style: normal; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: inline-grid;
   place-items: center; font-size: 11px; color: #ffffff; background: var(--neutral); }
@@ -187,8 +218,8 @@ footer p + p { margin-top: 6px; }
 
   <section class="card" aria-labelledby="t-giornate" id="giornate">
     <header>
-      <div><h2 id="t-giornate">Giornate</h2>
-        <p class="nota">Scegli una giornata per vedere cosa si aspettava il modello da ogni giocatore e cosa è successo.
+      <div><h2 id="t-giornate">Schedine per giornata</h2>
+        <p class="nota">Scegli una giornata: la schedina giocata, perché quei giocatori e quelle cifre, e com'è andata.
         Bordo tratteggiato: giornata ricostruita.</p></div>
     </header>
     <div class="chips" id="chips" role="toolbar" aria-label="Giornate"></div>
@@ -487,11 +518,127 @@ function chips() {
   if (su) box.scrollLeft = su.offsetLeft - box.clientWidth / 2 + su.clientWidth / 2;
 }
 
-function esito(p, regolata) {
-  if (!regolata || p.entrato == null) return h("span", { class: "esito" }, h("i", { "aria-hidden": "true" }, "·"), "da giocare");
-  if (!p.entrato) return h("span", { class: "esito" }, h("i", { "aria-hidden": "true" }, "–"), "non entrato, annullata");
-  return p.segna ? h("span", { class: "esito vinta" }, h("i", { "aria-hidden": "true" }, "✓"), "ha segnato")
-    : h("span", { class: "esito persa" }, h("i", { "aria-hidden": "true" }, "✕"), "non ha segnato");
+const partita = p => p.casa ? `${p.squadra} – ${p.avversaria}` : `${p.avversaria} – ${p.squadra}`;
+const candidatiDi = n => (D.candidati || []).filter(c => c.giornata === n);
+const quotaDel = (f, W) => `${pct1.format(f)} del saldo (${eur.format(f * W)})`;
+const TOLL = 1e-4;
+
+// Perché la puntata è di quell'importo: il vincolo che l'ha fermata, se ce n'è uno.
+function motivoCifra(p, g, tutte) {
+  const k = D.kelly, W = g.saldo_prima;
+  if (p.kelly == null) return "";
+  const squadra = tutte.filter(x => x.squadra === p.squadra).reduce((a, x) => a + (x.kelly || 0), 0);
+  const giornata = tutte.reduce((a, x) => a + (x.kelly || 0), 0);
+  const solo = p.kelly_solo != null ? `Da sola, mezza Kelly direbbe il ${quotaDel(p.kelly_solo, W)}` : "Kelly";
+  if (p.kelly >= k.cap_giocatore - TOLL)
+    return `${solo}; il tetto del ${pct.format(k.cap_giocatore)} per giocatore la ferma a ${eur.format(p.puntata)}.`;
+  if (squadra >= k.cap_squadra - TOLL && tutte.filter(x => x.squadra === p.squadra).length > 1)
+    return `${solo}; con le altre puntate su ${p.squadra} si tocca il tetto del ${pct.format(k.cap_squadra)} per squadra: ${eur.format(p.puntata)}.`;
+  if (giornata >= k.cap_giornata - TOLL)
+    return `${solo}; si tocca il tetto del ${pct.format(k.cap_giornata)} sulla giornata: ${eur.format(p.puntata)}.`;
+  return `${solo}; calcolata sulle simulazioni insieme alle altre puntate della giornata, il ${quotaDel(p.kelly, W)}.`;
+}
+
+function perche(p, g, tutte) {
+  const gioca = p.p_gioca >= 0.995 ? "Gioca quasi di sicuro"
+    : `Gioca con probabilità ${pct.format(p.p_gioca)}; se non entra la puntata è annullata`;
+  const prud = p.vantaggio_prudente != null ? ` (${pctS.format(p.vantaggio_prudente)} con la stima prudente)` : "";
+  return `Il modello gli dà il ${pct.format(p.p)} di segnare, il mercato con la quota ${num(p.quota)} il ` +
+    `${pct.format(p.p_mercato)}: insieme ${pct.format(p.p_comb)}. Così la puntata rende in media il ` +
+    `${pctS.format(p.vantaggio)}${prud}. ${gioca}. ${motivoCifra(p, g, tutte)}`;
+}
+
+const DURATA_MS = 2 * 3600 * 1000;           // una partita, intervallo e recupero compresi
+
+function esitoSchedina(p, reg) {
+  if (!reg || p.entrato == null) {
+    const inizio = p.calcio_inizio ? new Date(p.calcio_inizio).getTime() : NaN, ora = Date.now();
+    const stato = !(inizio <= ora) ? "da giocare" : ora < inizio + DURATA_MS ? "in corso" : "finita, esito con i voti";
+    return h("span", { class: "esito" }, h("i", { "aria-hidden": "true" }, "·"), stato);
+  }
+  if (!p.entrato) return h("span", { class: "esito" }, h("i", { "aria-hidden": "true" }, "–"), "annullata, non è entrato");
+  return p.segna ? h("span", { class: "esito vinta" }, h("i", { "aria-hidden": "true" }, "✓"), "vinta, ha segnato")
+    : h("span", { class: "esito persa" }, h("i", { "aria-hidden": "true" }, "✕"), "persa, non ha segnato");
+}
+
+function schedina(g, pp, reg, cc) {
+  const W = g.saldo_prima, tot = pp.reduce((a, p) => a + p.puntata, 0);
+  const testa = h("div", { class: "sch-testa" },
+    h("div", null, h("div", { class: "sch-tit" }, `Schedina · ${nGiornata(g.giornata)}`),
+      h("div", { class: "sch-sub" }, `giocata ${quando(g.decisa)} · saldo ${eur.format(W)}`)),
+    h("div", { class: "sch-n" }, pp.length === 1 ? "1 puntata" : `${pp.length} puntate`));
+  if (!pp.length)
+    return h("div", { class: "schedina" }, testa, h("p", { class: "sch-vuota" }, cc.length
+      ? `Nessuna puntata in questa giornata: ${cc.length === 1 ? "l'unico candidato aveva" : `i ${cc.length} candidati avevano`} ` +
+        `una puntata Kelly sotto il minimo di ${eur.format(D.puntata_minima)}.`
+      : "Nessuna puntata in questa giornata: nessun giocatore aveva un vantaggio abbastanza sicuro a queste quote."));
+  const righe = pp.map(p => h("div", { class: "sch-riga" },
+    h("div", { class: "sch-gioc" }, h("b", null, p.nome), h("span", { class: "ruolo" }, `${p.ruolo} · ${p.squadra}`)),
+    h("div", { class: "sch-partita" }, `${partita(p)} · ${quando(p.calcio_inizio)}`),
+    h("div", { class: "sch-evento" }, h("span", null, "Segna nella partita"), h("span", { class: "sch-quota" }, num(p.quota))),
+    h("div", { class: "sch-soldi" },
+      h("span", null, "Puntata ", h("b", null, eur.format(p.puntata))),
+      h("span", null, "se segna incassi ", h("b", null, eur.format(p.puntata * p.quota)))),
+    h("div", { class: "sch-esito" }, esitoSchedina(p, reg),
+      reg && p.utile != null ? h("b", { class: segnoCls(p.utile) }, eurS.format(p.utile)) : null),
+    h("p", { class: "sch-perche" }, perche(p, g, pp))));
+  const riga = (a, b, cls) => [h("span", null, a), h("b", { class: cls || null }, b)];
+  const piede = h("div", { class: "sch-piede" },
+    ...riga("Totale puntato", `${eur.format(tot)} · ${pct1.format(tot / W)} del saldo`),
+    ...riga("Se segnano tutti", `incassi ${eur.format(pp.reduce((a, p) => a + p.puntata * p.quota, 0))}`),
+    ...riga("Utile atteso", eurS.format(g.utile_atteso || 0)),
+    ...(reg ? riga("Utile realizzato", eurS.format(g.utile), segnoCls(g.utile))
+      : riga("Utile realizzato", g.voti_dal ? `con i voti, dal ${quando(g.voti_dal)}` : "dopo i voti")));
+  return h("div", { class: "schedina" }, testa, ...righe, piede);
+}
+
+function strategia(g, pp, cc) {
+  const k = D.kelly, W = g.saldo_prima, passi = [];
+  const passo = (titolo, ...testo) => passi.push(h("li", null, h("h4", null, titolo), h("p", null, ...testo)));
+  if (g.n_quote != null) {
+    passo("Il listone",
+      `Il bookmaker simulato quotava il gol di ${g.n_quote} giocatori. ` +
+      (g.escluse_iniziate ? `${g.escluse_iniziate} erano in partite già iniziate quando si è deciso e restano fuori. Dei rimanenti, `
+        : "Di questi, ") + `${g.n_titolari} giocano con probabilità almeno del ${pct.format(k.p_gioca_min)}: ` +
+      "solo su di loro si può puntare.");
+    passo("Il vantaggio",
+      "Per ognuno il modello stima la probabilità di segnare dai gol fatti e dalla forza delle squadre; la quota dà " +
+      `quella del mercato. Le due si combinano, con peso ${pct.format(g.w_modello)} al modello (calibrato sulla stagione ` +
+      "scorsa e sulle giornate già giocate). Il vantaggio è probabilità × quota − 1: quanto rende in media la puntata. " +
+      `${g.n_vantaggio} avevano un vantaggio positivo; ${g.candidati} lo tengono anche con la stima prudente ` +
+      `(il tasso del giocatore al ${pct.format(k.quantile_prudente)} delle sue possibilità e il mercato calibrato al ribasso). ` +
+      "Sono i candidati.");
+  } else {
+    passo("I candidati", `${g.candidati} giocatori con vantaggio positivo anche con la stima prudente.`);
+  }
+  if (g.candidati) {
+    passo("Quanto puntare",
+      `Kelly sceglie le cifre che fanno crescere il saldo più in fretta a lungo andare, guardando le puntate insieme su ` +
+      `${(k.n_scenari || 2000).toLocaleString("it-IT")} simulazioni delle partite: due giocatori della stessa squadra si ` +
+      `dividono gli stessi gol. Si punta metà di quello che direbbe Kelly, con dei tetti: ` +
+      `${pct.format(k.cap_giocatore)} del saldo su un giocatore (${eur.format(k.cap_giocatore * W)}), ` +
+      `${pct.format(k.cap_squadra)} su una squadra (${eur.format(k.cap_squadra * W)}), ` +
+      `${pct.format(k.cap_giornata)} sulla giornata (${eur.format(k.cap_giornata * W)}). ` +
+      `Sotto ${eur.format(D.puntata_minima)} non si punta.`);
+    const fuori = cc.filter(c => !(c.puntata > 0));
+    const testo = [g.puntate ? `${g.puntate} ${g.puntate === 1 ? "puntata" : "puntate"} per ${eur.format(g.puntato)}, ` +
+      `il ${pct1.format(g.puntato / W)} del saldo, con un utile atteso di ${eurS.format(g.utile_atteso || 0)}.` : "Nessuna puntata."];
+    if (fuori.length) {
+      testo.push(` Senza puntata: `);
+      fuori.forEach((c, j) => {
+        const cifra = (c.kelly || 0) * W;
+        testo.push(h("b", null, c.nome), ` (vantaggio ${pctS.format(c.vantaggio)}; ` +
+          (cifra > 0.005 ? `Kelly ${eur.format(cifra)}, sotto la minima` : "Kelly non gli dà niente insieme alle altre puntate") +
+          ")" + (j < fuori.length - 1 ? ", " : "."));
+      });
+    }
+    passo("La schedina", ...testo);
+  } else {
+    passo("Niente puntate",
+      "Nessun giocatore aveva un vantaggio che reggesse alla stima prudente. Succede soprattutto a inizio stagione: " +
+      "modello e mercato partono dalla stessa stima e si separano solo con le prime partite.");
+  }
+  return h("div", { class: "strategia" }, h("h4", { class: "str-tit" }, "Perché queste puntate"), h("ol", null, passi));
 }
 
 function dettaglio() {
@@ -505,11 +652,11 @@ function dettaglio() {
     h("div", { class: "det-nav" },
       h("button", { disabled: i <= 0, onclick: () => apri(lista[i - 1]) }, "‹ precedente"),
       h("button", { disabled: i >= lista.length - 1, onclick: () => apri(lista[i + 1]) }, "successiva ›")));
-  const decisa = g.modo === "ricostruita"
-    ? `Ricostruita: decisa come la mattina della prima partita (${quando(g.decisa)}), con i soli dati di allora`
-    : `Decisa dal vivo ${quando(g.decisa)}`;
-  const nota = h("p", { class: "nota" }, `${decisa}, su un saldo di ${eur.format(g.saldo_prima)}. ` +
-    `${g.candidati} giocatori con vantaggio prudente positivo, ${g.puntate} puntate per ${eur.format(g.puntato)}.`);
+  const attesa = !reg && g.voti_dal ? ` Si regola quando escono i voti di fantacalcio.it, dopo l'ultima partita ` +
+    `della giornata (${quando(g.ultima_partita)}): domus li cerca dal ${quando(g.voti_dal)}.` : "";
+  const nota = h("p", { class: "nota" }, (g.modo === "ricostruita"
+    ? `Ricostruita: decisa come la mattina della prima partita (${quando(g.decisa)}), con i soli dati di allora.`
+    : `Decisa dal vivo ${quando(g.decisa)}.`) + attesa);
   const attTasso = pp.length ? pp.reduce((a, p) => a + p.p_gioca * p.p_comb, 0) / Math.max(pp.reduce((a, p) => a + p.p_gioca, 0), 1e-9) : null;
   const cella = (t, cls) => h("div", { class: cls }, t);
   const conf = h("div", { class: "confronto" }, cella("", "c-h"), cella("Atteso", "c-h c-v"), cella("Realizzato", "c-h c-v"),
@@ -520,24 +667,9 @@ function dettaglio() {
     h("div", { class: "c-v " + (reg ? segnoCls(g.utile) : "") }, reg ? eurS.format(g.utile) : "–"),
     cella("Saldo dopo", "c-l"), cella(eur.format(g.saldo_prima + (g.utile_atteso || 0)), "c-v"),
     cella(reg ? eur.format(g.saldo_dopo) : "–", "c-v"));
-  const righe = pp.map(p => h("tr", null,
-    h("td", null, p.nome, h("span", { class: "ruolo" }, p.ruolo)),
-    h("td", null, p.casa ? `${p.squadra} – ${p.avversaria}` : `${p.avversaria} – ${p.squadra}`,
-      h("span", { class: "piccolo" }, quando(p.calcio_inizio))),
-    h("td", { class: "num" }, num(p.quota)),
-    h("td", { class: "num" }, pct.format(p.p_gioca)),
-    h("td", { class: "num", title: `modello ${pct1.format(p.p)} · mercato ${pct1.format(p.p_mercato)} · combinata ${pct1.format(p.p_comb)}` },
-      pct.format(p.p_comb), h("span", { class: "piccolo" }, `modello ${pct.format(p.p)}`)),
-    h("td", { class: "num" }, eur.format(p.puntata)),
-    h("td", { class: "num" }, eurS.format(p.utile_atteso || 0)),
-    h("td", null, esito(p, reg)),
-    h("td", { class: "num " + (reg && p.utile != null ? segnoCls(p.utile) : "") }, reg && p.utile != null ? eurS.format(p.utile) : "–")));
-  const tab = pp.length ? h("div", { class: "scorre" }, h("table", null,
-    h("thead", null, h("tr", null, ["Giocatore", "Partita", "Quota", "In campo", "P(gol)", "Puntata", "Utile atteso", "Esito", "Utile"]
-      .map((t, k) => h("th", { class: [2, 3, 4, 5, 6, 8].includes(k) ? "num" : null }, t)))),
-    h("tbody", null, righe)))
-    : h("p", { class: "vuoto" }, "Nessuna puntata: nessun giocatore aveva un vantaggio abbastanza sicuro a queste quote.");
-  box.replaceChildren(testa, nota, conf, tab);
+  const destra = h("div", null, strategia(g, pp, candidatiDi(g.giornata)),
+    h("h4", { class: "str-tit" }, "Atteso e realizzato"), conf);
+  box.replaceChildren(testa, nota, h("div", { class: "det-corpo" }, schedina(g, pp, reg, candidatiDi(g.giornata)), destra));
 }
 
 function apri(n, scorri) {

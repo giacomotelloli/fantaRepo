@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Dal portatile (Git Bash): copia sul server i dati che non stanno su GitHub.
+# Il codice invece arriva sul server con git: ~/fantaRepo è un clone del repository e
+# si aggiorna lì con `bash deploy/titoli/titoli.sh aggiorna` (git pull, build, riavvio).
+#
+#   bash deploy/titoli/dati.sh               # prima installazione: dati e credenziali
+#   bash deploy/titoli/dati.sh --voti        # solo i voti della stagione in corso
+#   bash deploy/titoli/dati.sh utente@host
+#
+# I dati vanno in ~/fantaRepo/dati_server, che git ignora. Calendari e quotazioni ogni
+# volta; voti dal 2024-25, risultati di football-data e data/titoli_vivo solo se sul
+# server non ci sono ancora, perché poi li aggiorna il server. Le credenziali di
+# fantacalcio.it passano dal .env del portatile a deploy/titoli/.env del server solo se
+# lì mancano, leggibili solo dall'utente.
+# --voti è la riserva se il server riceve 403 da fantacalcio.it: il portatile scarica i
+# voti e questo comando li copia sul server.
+set -euo pipefail
+SOLO_VOTI=0
+TARGET="jack@domus"
+for a in "$@"; do
+  case "$a" in
+    --voti) SOLO_VOTI=1 ;;
+    *) TARGET="$a" ;;
+  esac
+done
+DIR="${TITOLI_REMOTE_DIR:-fantaRepo}"
+DATI="$DIR/dati_server"
+cd "$(dirname "$0")/../.."
+
+remote() { ssh -o BatchMode=yes "$TARGET" "$@"; }
+# copia percorsi relativi a data/ del portatile dentro dati_server/ del server
+send() { tar -C data --exclude=__pycache__ --exclude=.env -czf - "$@" | remote "mkdir -p '$DATI' && tar -xzf - -C '$DATI'"; }
+
+remote "test -d '$DIR/.git'" || { echo "Sul server manca il clone: git clone -b dev https://github.com/giacomotelloli/fantaRepo.git ~/$DIR"; exit 1; }
+
+if [ "$SOLO_VOTI" = 1 ]; then
+  tag="$(.venv/Scripts/python.exe -c 'from fantarepo import config; print(config.CURRENT_SEASON.replace("-", "_"))')"
+  echo "== voti $tag -> $TARGET"
+  file=(data/fantacalcio/voti/Voti_Fantacalcio_Stagione_"$tag"_Giornata_*.xlsx)
+  send "${file[@]#data/}"
+  exit 0
+fi
+
+echo "== calendari e quotazioni -> $TARGET:~/$DATI"
+send fantacalcio/history
+
+if ! remote "test -d '$DATI/titoli_vivo'"; then
+  echo "== voti, risultati e titoli dal vivo (prima installazione)"
+  send --exclude=titoli_vivo/log fantacalcio/voti football_data titoli_vivo
+  tar -czf - -C 2024-25 . | remote "tar -xzf - -C '$DATI/fantacalcio/voti'"
+fi
+
+if ! remote "test -s '$DIR/deploy/titoli/.env'"; then
+  echo "== credenziali di fantacalcio.it -> deploy/titoli/.env"
+  grep -E '^FANTACALCIO_(USER|PASSWORD)=' .env | remote "umask 077 && cat > '$DIR/deploy/titoli/.env'"
+fi
+echo "Fatto. Sul server: cd ~/$DIR && bash deploy/titoli/titoli.sh aggiorna"

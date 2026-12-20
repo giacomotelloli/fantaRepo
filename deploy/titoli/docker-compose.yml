@@ -5,8 +5,10 @@
 #            risultati, voti, esiti, previsioni, poi puntate in paper e pagina
 #   pagina   la pagina della simulazione sulla rete di casa: http://domus:8088
 #
-# Si installa e si aggiorna dal portatile con `bash deploy/titoli/push.sh`; sul server
-# `bash titoli.sh stato|log|giro|aggiorna`. Le credenziali di fantacalcio.it stanno in
+# Sul server il repository è un clone git (~/fantaRepo, branch dev). Il codice si
+# aggiorna con `bash titoli.sh aggiorna` (git pull, build, riavvio). I dati del server
+# stanno in dati_server/ nella radice del clone, che git ignora; la prima volta li copia
+# dal portatile `bash deploy/titoli/dati.sh`. Le credenziali di fantacalcio.it stanno in
 # deploy/titoli/.env, mai nel repository.
 name: titoli
 
@@ -25,7 +27,7 @@ services:
       CHROME_NO_SANDBOX: "1"
     user: "${TITOLI_UID:-1000}:${TITOLI_GID:-1000}"
     volumes:
-      - ../../data:/app/data
+      - ../../dati_server:/app/data
     shm_size: 256m
     mem_limit: 1g
 
@@ -33,7 +35,7 @@ services:
     image: nginx:1.29-alpine
     restart: unless-stopped
     volumes:
-      - ../../data/titoli_vivo/pagina:/usr/share/nginx/html:ro
+      - ../../dati_server/titoli_vivo/pagina:/usr/share/nginx/html:ro
     ports:
       - "8088:80"
     mem_limit: 32m

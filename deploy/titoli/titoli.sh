@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Sul server, dalla cartella deploy/titoli:
-#   bash titoli.sh stato      container, ultime righe del log, saldo della simulazione
-#   bash titoli.sh log        segue il log dei giri
-#   bash titoli.sh giro       un giro subito (ciclo e paper), senza aspettare l'orario
-#   bash titoli.sh aggiorna   ricostruisce l'immagine e riavvia (dopo push.sh)
+# Sul server, nel clone del repository (~/fantaRepo):
+#   bash deploy/titoli/titoli.sh stato      container, ultime righe del log, saldo della simulazione
+#   bash deploy/titoli/titoli.sh log        segue il log dei giri
+#   bash deploy/titoli/titoli.sh giro       un giro subito (ciclo e paper), senza aspettare l'orario
+#   bash deploy/titoli/titoli.sh aggiorna   git pull, ricostruisce l'immagine e riavvia
+# I dati sono in dati_server/ nella radice del clone.
 set -euo pipefail
 cd "$(dirname "$0")"
 export TITOLI_UID="$(id -u)" TITOLI_GID="$(id -g)"
-LOG="../../data/titoli_vivo/log/$(date +%Y-%m).log"
+DATI="../../dati_server"
+LOG="$DATI/titoli_vivo/log/$(date +%Y-%m).log"
 case "${1:-stato}" in
   stato)
     docker compose ps
@@ -18,7 +20,8 @@ case "${1:-stato}" in
     docker compose exec -T titoli python -m fantarepo.titoli.vivo ciclo --log --voti
     docker compose exec -T titoli python -m fantarepo.titoli.paper esegui --log ;;
   aggiorna)
-    mkdir -p ../../data/titoli_vivo/pagina
+    git -C ../.. pull --ff-only
+    mkdir -p "$DATI/titoli_vivo/pagina"
     docker compose build -q && docker compose up -d ;;
-  *) echo "uso: bash titoli.sh stato|log|giro|aggiorna"; exit 1 ;;
+  *) echo "uso: bash deploy/titoli/titoli.sh stato|log|giro|aggiorna"; exit 1 ;;
 esac

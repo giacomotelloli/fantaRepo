@@ -1,0 +1,7 @@
+# Le immagini (deploy/Dockerfile, deploy/titoli/Dockerfile) copiano solo il codice:
+# nel contesto di build non entrano dati, modelli, .git né i file .env.
+*
+!fantarepo
+!deploy
+**/__pycache__
+**/.env

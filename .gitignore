@@ -13,3 +13,6 @@ data/forecast_zoo/spool/
 data/forecast_zoo/cache/
 data/forecast_zoo/log/
 deploy/.env
+
+# dati del server (deploy/titoli): voti, risultati, previsioni, puntate, log, pagina
+/dati_server/

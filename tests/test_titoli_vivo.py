@@ -32,7 +32,7 @@ def test_voti_attesi_dopo_ore_voti(monkeypatch):
     assert not vivo.voti_attesi("2026-27", 15, ora=presto)[0]
     assert vivo.voti_attesi("2026-27", 15, ora=presto + pd.Timedelta(hours=1))[0]
     monkeypatch.setattr(vivo, "fine_giornata", lambda stagione, giornata: (None, 10))
-    assert vivo.voti_attesi("2026-27", 15)[0]          # orari ignoti: si prova
+    assert not vivo.voti_attesi("2026-27", 15)[0]      # orari ignoti: giornata non ancora giocata
 
 
 def test_chiudi_scrive_esiti_e_qualita(tmp_path, monkeypatch):

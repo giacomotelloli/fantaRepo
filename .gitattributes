@@ -1,0 +1,3 @@
+# Gli script girano sul server Linux: righe Unix anche se il repository si usa da Windows
+# con core.autocrlf=true.
+*.sh text eol=lf

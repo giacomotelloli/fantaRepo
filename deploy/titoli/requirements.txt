@@ -1,0 +1,4 @@
+# Dipendenze dei titoli dal vivo sul server: quelle del Forecast Zoo (versioni bloccate
+# per la CPU del server, vedi lì) più Selenium per il login su fantacalcio.it.
+-r ../requirements.txt
+selenium==4.45.0

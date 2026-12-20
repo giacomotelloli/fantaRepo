@@ -18,6 +18,7 @@ decidiamo noi invece di dipendere dalle impostazioni di Chrome, e si può
 scaricare qualsiasi stagione dal 2015-16 in poi.
 """
 
+import os
 import time
 from pathlib import Path
 from typing import Callable, List, Optional
@@ -152,8 +153,16 @@ class FantacalcioSession:
             options.add_argument("--headless=new")
         options.add_argument("--window-size=1400,1000")
         options.add_argument("--disable-blink-features=AutomationControlled")
+        # in un container (deploy/titoli): Chromium di sistema, senza sandbox e senza /dev/shm piccolo
+        if os.getenv("CHROME_BIN"):
+            options.binary_location = os.environ["CHROME_BIN"]
+        if os.getenv("CHROME_NO_SANDBOX"):
+            options.add_argument("--no-sandbox")
+            options.add_argument("--disable-dev-shm-usage")
+        servizio = (webdriver.ChromeService(executable_path=os.environ["CHROMEDRIVER"])
+                    if os.getenv("CHROMEDRIVER") else None)
 
-        driver = webdriver.Chrome(options=options)
+        driver = webdriver.Chrome(options=options, service=servizio)
         try:
             driver.get(LOGIN_PAGE)
             driver.implicitly_wait(30.0)

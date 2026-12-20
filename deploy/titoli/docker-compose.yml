@@ -1,0 +1,39 @@
+# Giocatori come titoli sul server: ciclo dal vivo, simulazione in paper e pagina.
+# Progetto separato dal Forecast Zoo: si avvia e si ferma senza toccarlo.
+#
+#   titoli   pianificatore (fantarepo.titoli.servizio): agli orari di TITOLI_ORARI
+#            risultati, voti, esiti, previsioni, poi puntate in paper e pagina
+#   pagina   la pagina della simulazione sulla rete di casa: http://domus:8088
+#
+# Si installa e si aggiorna dal portatile con `bash deploy/titoli/push.sh`; sul server
+# `bash titoli.sh stato|log|giro|aggiorna`. Le credenziali di fantacalcio.it stanno in
+# deploy/titoli/.env, mai nel repository.
+name: titoli
+
+services:
+  titoli:
+    build:
+      context: ../..
+      dockerfile: deploy/titoli/Dockerfile
+    image: fantarepo-titoli:latest
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      CHROME_BIN: /usr/bin/chromium
+      CHROMEDRIVER: /usr/bin/chromedriver
+      CHROME_NO_SANDBOX: "1"
+    user: "${TITOLI_UID:-1000}:${TITOLI_GID:-1000}"
+    volumes:
+      - ../../data:/app/data
+    shm_size: 256m
+    mem_limit: 1g
+
+  pagina:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    volumes:
+      - ../../data/titoli_vivo/pagina:/usr/share/nginx/html:ro
+    ports:
+      - "8088:80"
+    mem_limit: 32m

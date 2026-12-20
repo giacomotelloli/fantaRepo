@@ -49,6 +49,21 @@ def _logit(p):
     return logit(np.clip(p, 1e-6, 1 - 1e-6))
 
 
+def p_lento(tab: pd.DataFrame) -> np.ndarray:
+    """La probabilità del mercato lento: la posteriori con la priori pesata LENTO volte."""
+    return tasso.psi(LENTO * tab["a0"] + tab["S_prima"], LENTO * tab["b0"] + tab["E_prima"],
+                     tab["w"]).to_numpy()
+
+
+def prezzo(p_base, rumore, p_play, aggio: float = AGGIO, esponente: float = ESPONENTE) -> np.ndarray:
+    """Quota decimale da probabilità di base e rumore in logit (NaN se il giocatore non è quotato)."""
+    p_book = expit(_logit(np.asarray(p_base, float)) + rumore)
+    q = np.minimum(p_book ** esponente * (1 + aggio), 0.99)
+    o = np.floor(100.0 / q) / 100.0
+    o = np.maximum(o, 1.01)
+    return np.where(np.asarray(p_play, float) >= P_PLAY_QUOTATO, o, np.nan)
+
+
 def quote(tab: pd.DataFrame, scenario: str, seme: int, aggio: float = AGGIO,
           esponente: float = ESPONENTE) -> np.ndarray:
     """Quota decimale per ogni riga di tab (NaN se il giocatore non è quotato)."""
@@ -58,16 +73,8 @@ def quote(tab: pd.DataFrame, scenario: str, seme: int, aggio: float = AGGIO,
     uniq, inv = np.unique(ids, return_inverse=True)
     u = rng.normal(0.0, sg, len(uniq))[inv]
     eps = rng.normal(0.0, sp, len(tab))
-    if base == "p_lento":
-        p_base = tasso.psi(LENTO * tab["a0"] + tab["S_prima"], LENTO * tab["b0"] + tab["E_prima"],
-                           tab["w"]).to_numpy()
-    else:
-        p_base = tab[base].to_numpy()
-    p_book = expit(_logit(p_base) + u + eps)
-    q = np.minimum(p_book ** esponente * (1 + aggio), 0.99)
-    o = np.floor(100.0 / q) / 100.0
-    o = np.maximum(o, 1.01)
-    return np.where(tab["p_play"].to_numpy() >= P_PLAY_QUOTATO, o, np.nan)
+    p_base = p_lento(tab) if base == "p_lento" else tab[base].to_numpy()
+    return prezzo(p_base, u + eps, tab["p_play"].to_numpy(), aggio, esponente)
 
 
 @dataclass

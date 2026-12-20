@@ -91,22 +91,36 @@ def _fine(partite: pd.DataFrame, orari: pd.DataFrame) -> tuple:
     return noti.max(), int(k.isna().sum())
 
 
+def orari(stagione: str, ris: pd.DataFrame | None = None) -> pd.DataFrame:
+    """home, away, kickoff (UTC) delle partite giocate della stagione e delle prossime.
+
+    Una partita giocata esce dalle prossime: il suo orario resta nei risultati.
+    """
+    ris = football_data.load() if ris is None else ris
+    parti = [x[["home", "away", "kickoff"]].dropna(subset=["kickoff"])
+             for x in (ris[ris["season"] == stagione], football_data.load_fixtures())]
+    parti = [x.assign(kickoff=pd.to_datetime(x["kickoff"], utc=True)) for x in parti if len(x)]
+    if not parti:
+        return pd.DataFrame({"home": [], "away": [], "kickoff": pd.to_datetime([], utc=True)})
+    o = pd.concat(parti, ignore_index=True)
+    return o.dropna(subset=["kickoff"]).drop_duplicates(["home", "away"], keep="last")
+
+
 def fine_giornata(stagione: str, giornata: int) -> tuple:
     """_fine con gli orari dei risultati della stagione e delle prossime partite."""
     cal = load_calendar(dati.HISTORY_DIR / f"seriea_calendar_{dati._tag(stagione)}.xlsx")
-    ris = football_data.load()
-    orari = pd.concat([ris.loc[ris["season"] == stagione, ["home", "away", "kickoff"]],
-                       football_data.load_fixtures()[["home", "away", "kickoff"]]], ignore_index=True)
-    orari["kickoff"] = pd.to_datetime(orari["kickoff"], utc=True)
-    orari = orari.dropna(subset=["kickoff"]).drop_duplicates(["home", "away"], keep="last")
-    return _fine(cal[cal["matchday"] == giornata], orari)
+    return _fine(cal[cal["matchday"] == giornata], orari(stagione))
 
 
 def voti_attesi(stagione: str, giornata: int, ora: pd.Timestamp | None = None) -> tuple:
-    """(True, messaggio) se è ora di cercare i voti della giornata."""
+    """(True, messaggio) se è ora di cercare i voti della giornata.
+
+    Senza nessun orario la giornata non ha risultati né partite in programma su
+    football-data: non è ancora giocata (o football-data è indietro), quindi si aspetta.
+    """
     fine, senza = fine_giornata(stagione, giornata)
     if fine is None:
-        return True, f"giornata {giornata}: orari non noti, provo a cercare i voti"
+        return False, f"giornata {giornata}: nessun orario su football-data, non cerco i voti"
     pronti = fine + pd.Timedelta(hours=ORE_VOTI)
     quando = pronti.tz_convert(TZ).strftime("%d/%m %H:%M")
     nota = f" ({senza} partite senza orario)" if senza else ""
@@ -150,17 +164,21 @@ def priori(stagione: str) -> tasso.Priori:
 def contesto_giornata(stagione: str, giornata: int) -> pd.DataFrame:
     """Contesto di una giornata da giocare, nelle colonne di dati.contesto più kickoff (UTC).
 
-    I gol attesi vengono dal Dixon-Coles stimato con tutte le partite giocate finora; il
-    calcio d'inizio dalle prossime partite di football-data (NaT se non c'è ancora).
+    I gol attesi vengono dal Dixon-Coles stimato con le partite giocate prima della
+    giornata; il calcio d'inizio dai risultati o dalle prossime partite di football-data
+    (NaT se non c'è ancora). Le partite della giornata già giocate restano fuori dalla
+    stima: sono quelle 'tardive'.
     """
     cal = load_calendar(dati.HISTORY_DIR / f"seriea_calendar_{dati._tag(stagione)}.xlsx")
     partite = cal[cal["matchday"] == giornata]
     if partite.empty:
         raise ValueError(f"Giornata {giornata} non trovata nel calendario {stagione}")
     tutte = football_data.load()
-    dc = DixonColes(DCParams()).fit(tutte)
-    fx = football_data.load_fixtures()
-    inizio = {(r.home, r.away): r.kickoff for r in fx.itertuples()}
+    inizio = {(r.home, r.away): r.kickoff for r in orari(stagione, tutte).itertuples()}
+    della = {(r.team1, r.team2) for r in partite.itertuples()}
+    coppia = np.array([(h, a) in della for h, a in zip(tutte["home"], tutte["away"])], dtype=bool)
+    gia = tutte[(tutte["season"] == stagione).to_numpy() & coppia]
+    dc = DixonColes(DCParams()).fit(tutte.drop(gia.index))
 
     righe = []
     for r in partite.itertuples():

@@ -112,6 +112,12 @@ def test_pagina_senza_dati(tmp_path, monkeypatch):
         assert "modello.js" in testo and "katex/katex.min.js" in testo
     assert (d / "katex" / "katex.min.js").exists() and any((d / "katex" / "fonts").glob("*.woff2"))
     assert isinstance(dati["partite"], dict)
+    # la pagina live: link da tutte le pagine, parla con il servizio delle schedine
+    live = (d / "live.html").read_text(encoding="utf-8")
+    assert 'fetch("api/' in live and "giocatori.json" in live and "Gioca la schedina" in live
+    assert '"X-Pin"' in live
+    for pag in ("index.html", "modello.html", "pipeline.html"):
+        assert 'href="live.html"' in (d / pag).read_text(encoding="utf-8")
     m = dati["modello"]
     assert m["kelly"]["max_scommesse"] == paper.KP.max_scommesse and m["orari"]["ore_voti"] == paper.vivo.ORE_VOTI
 
@@ -120,3 +126,29 @@ def test_colonne_candidati_e_puntate():
     # le puntate sono i candidati con una puntata, più gli esiti
     assert paper.COL_PUNTATE[:len(paper.COL_CANDIDATI)] == paper.COL_CANDIDATI
     assert paper.COL_PUNTATE[len(paper.COL_CANDIDATI):] == ["entrato", "segna", "utile"]
+
+
+def test_orari_del_bookmaker_dove_football_data_non_li_ha(tmp_path, monkeypatch):
+    monkeypatch.setattr(paper.vivo, "RADICE", tmp_path)
+    cal = pd.DataFrame({"matchday": [16, 17, 17], "team1": ["Roma", "Cagliari", "Como"],
+                        "team2": ["Lazio", "Genoa", "Lecce"]})
+    monkeypatch.setattr(paper, "load_calendar", lambda f: cal)
+    monkeypatch.setattr(paper.vivo, "orari", lambda s: pd.DataFrame(
+        {"home": ["Roma"], "away": ["Lazio"], "kickoff": pd.to_datetime(["2026-12-20T19:45:00Z"], utc=True)}))
+    partite, voti = paper._calendario_pagina("2026-27", 17)
+    assert [p["inizio"] for p in partite[17]] == [None, None]           # senza fischi.json
+    (tmp_path / "fischi.json").write_text(json.dumps({"fischi": [], "partite": [
+        {"giornata": 17, "casa": "Cagliari", "trasferta": "Genoa", "inizio": "2027-01-02T11:30:00+00:00"},
+        {"giornata": 17, "casa": None, "trasferta": "Lecce", "inizio": "2027-01-02T14:00:00+00:00"}]}))
+    partite, voti = paper._calendario_pagina("2026-27", 17)
+    p17 = {p["casa"]: p["inizio"] for p in partite[17]}
+    assert p17 == {"Cagliari": "2027-01-02T12:30+01:00", "Como": None}  # ora di Roma; senza squadra niente
+    assert partite[16][0]["inizio"] == "2026-12-20T20:45+01:00" and 17 not in voti   # i voti solo da football-data
+
+
+def test_giocatori_per_il_modulo(monkeypatch):
+    from fantarepo.titoli import quote_vere
+    monkeypatch.setattr(quote_vere, "universo", lambda s: pd.DataFrame(
+        {"id": [7, 3], "name": ["Dovbyk", "Lautaro"], "team": ["Roma", "Inter"], "role": ["A", "A"]}))
+    assert paper.giocatori("2026-27") == [{"id": 3, "nome": "Lautaro", "squadra": "Inter", "ruolo": "A"},
+                                          {"id": 7, "nome": "Dovbyk", "squadra": "Roma", "ruolo": "A"}]

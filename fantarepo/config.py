@@ -77,6 +77,9 @@ ODDS_API_IO_KEY = os.getenv("ODDS_API_IO_KEY", "")
 # The Odds API (the-odds-api.com, un'altra azienda): piano gratuito da 500 crediti al mese
 THE_ODDS_API_KEY = os.getenv("THE_ODDS_API_KEY", "")
 
+# PIN della pagina live (schedine vere): solo nel .env, mai nel repository
+LIVE_PIN = os.getenv("LIVE_PIN", "")
+
 # --- Regole di lega (asta) --------------------------------------------------
 
 DEFAULT_BUDGET = int(os.getenv("LEAGUE_BUDGET", "500"))

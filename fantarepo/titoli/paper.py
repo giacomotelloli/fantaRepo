@@ -466,6 +466,17 @@ def _record(df: pd.DataFrame) -> list:
     return json.loads(df.to_json(orient="records", force_ascii=False)) if len(df) else []
 
 
+def _orari_bookmaker() -> dict:
+    """{(casa, trasferta): inizio UTC} delle prossime partite viste da quote_vere giro
+    (titoli_vivo/fischi.json); vuoto se il file non c'è."""
+    try:
+        js = json.loads((vivo.RADICE / "fischi.json").read_text(encoding="utf-8"))
+        return {(p["casa"], p["trasferta"]): pd.Timestamp(p["inizio"]).tz_convert("UTC")
+                for p in js.get("partite") or [] if p.get("casa") and p.get("trasferta") and p.get("inizio")}
+    except Exception:
+        return {}
+
+
 def _calendario_pagina(stagione: str, fino: int) -> tuple:
     """(partite per giornata con l'orario, {giornata: (ultima partita, voti dal)}) fino alla giornata fino.
     Vuoti se calendario o football-data non si leggono: la pagina si scrive lo stesso."""
@@ -477,6 +488,11 @@ def _calendario_pagina(stagione: str, fino: int) -> tuple:
         return {}, {}
     cal = cal[cal["matchday"] <= fino]
     j = cal.merge(o, left_on=["team1", "team2"], right_on=["home", "away"], how="left")
+    # gli orari che football-data non ha ancora, dal bookmaker: solo per la pagina
+    bk = _orari_bookmaker()
+    if bk:
+        da_bk = pd.Series([bk.get((a, b)) for a, b in zip(j["team1"], j["team2"])], index=j.index, dtype=object)
+        j["kickoff"] = pd.to_datetime(j["kickoff"], utc=True).fillna(pd.to_datetime(da_bk, utc=True))
     partite, voti = {}, {}
     for g, d in j.groupby("matchday"):
         partite[int(g)] = [{"casa": r.team1, "trasferta": r.team2,
@@ -515,6 +531,14 @@ def _stimati(stagione: str) -> dict:
                     "forma": {k: float(v) for k, v in pr.forma.items()}}}
     _scrivi_file(f, json.dumps(m, ensure_ascii=False))
     return m
+
+
+def giocatori(stagione: str) -> list:
+    """Il listone per il modulo delle schedine vere (live.html): id, nome, squadra, ruolo."""
+    from fantarepo.titoli import quote_vere       # qui: quote_vere non serve al resto della pagina
+    u = quote_vere.universo(stagione).sort_values(["team", "name"])
+    return [{"id": int(r.id), "nome": str(r.name), "squadra": str(r.team), "ruolo": str(r.role)}
+            for r in u.itertuples()]
 
 
 def modello(stagione: str) -> dict:
@@ -557,6 +581,10 @@ def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> P
         "modello": modello(stagione),
     }
     _scrivi_file(d / "dati.json", json.dumps(out, ensure_ascii=False))
+    try:
+        _scrivi_file(d / "giocatori.json", json.dumps(giocatori(stagione), ensure_ascii=False))
+    except Exception as e:                  # la pagina si scrive lo stesso
+        log_.warning(f"[paper] listone per le schedine vere non disponibile: {e}")
     for f in SITO.rglob("*"):              # anche katex/ con i suoi font
         if f.is_file():
             dest = d / f.relative_to(SITO)

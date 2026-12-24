@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giocatori come titoli · live</title>
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <nav class="nav" aria-label="Pagine"><a href="./">Portafoglio</a><a href="modello.html">Il modello</a><a href="pipeline.html">La pipeline nel tempo</a><a href="live.html" aria-current="page">Live</a></nav>
+  <div class="testa">
+    <div>
+      <h1>Live</h1>
+      <p class="sub">La giornata da giocare e le schedine giocate davvero · Serie A <span id="stagione"></span></p>
+    </div>
+    <p class="stato"><span id="aggiornata"></span><br><b id="stato"></b></p>
+  </div>
+
+  <section class="card" aria-labelledby="t-gioca" id="gioca">
+    <header><div><h2 id="t-gioca">Gioca la schedina</h2>
+      <p class="nota">Quando inizia e quando finisce la giornata, e le giocate che il sistema consiglia con il risultato atteso.
+      Le cifre sono calcolate sul saldo del tuo conto vero, qui sotto.</p></div></header>
+    <div id="gioca-corpo" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="t-conto" id="conto-card">
+    <header><div><h2 id="t-conto">Il tuo conto</h2>
+      <p class="nota">Il budget iniziale più l'utile delle schedine regolate. Le schedine si regolano da sole quando escono i voti:
+      se il giocatore non entra in campo la giocata è annullata e la puntata torna indietro.</p></div></header>
+    <div id="conto"></div>
+  </section>
+
+  <section class="card" aria-labelledby="t-carica" id="carica">
+    <header><div><h2 id="t-carica">Carica una schedina</h2>
+      <p class="nota">Quello che hai giocato davvero, con le quote del tuo bookmaker. Scrivi il cognome e scegli il giocatore dall'elenco.</p></div></header>
+    <form id="modulo" class="modulo" novalidate>
+      <div class="modulo-testa">
+        <label class="campo">Giornata<input id="f-giornata" type="number" min="1" max="38" step="1" inputmode="numeric" required></label>
+        <label class="campo">Bookmaker<input id="f-bookmaker" type="text" maxlength="40" list="lista-bookmaker" placeholder="es. Snai" autocomplete="off"></label>
+        <fieldset class="campo segmenti-campo"><legend>Tipo</legend>
+          <div class="segmenti">
+            <label><input type="radio" name="tipo" value="singole" checked>Singole</label>
+            <label><input type="radio" name="tipo" value="multipla">Multipla</label>
+          </div>
+        </fieldset>
+      </div>
+      <div id="righe"></div>
+      <div class="modulo-azioni">
+        <button type="button" class="bottone" id="f-aggiungi">+ Aggiungi giocata</button>
+        <label class="campo campo-multipla" hidden>Puntata della multipla<input id="f-puntata" type="text" inputmode="decimal" placeholder="€" autocomplete="off"></label>
+      </div>
+      <label class="campo">Nota (facoltativa)<input id="f-nota" type="text" maxlength="200" autocomplete="off"></label>
+      <div class="modulo-piede">
+        <p id="f-riepilogo" class="riepilogo"></p>
+        <button type="submit" class="bottone primario" id="f-salva">Salva la schedina</button>
+      </div>
+      <p id="f-messaggio" class="messaggio" role="status" aria-live="polite"></p>
+    </form>
+    <datalist id="lista-giocatori"></datalist>
+    <datalist id="lista-bookmaker"></datalist>
+  </section>
+
+  <section class="card" aria-labelledby="t-mie" id="mie">
+    <header><div><h2 id="t-mie">Le mie schedine</h2>
+      <p class="nota">Le ultime in alto. Per ogni giocata, quanto rendeva per il modello alla quota che hai preso.</p></div></header>
+    <div id="elenco"></div>
+  </section>
+
+  <footer>
+    <p>Le giocate consigliate vengono dalla simulazione in paper: le quote che vedi lì sono quelle del bookmaker simulato.
+    Quella del tuo bookmaker sarà diversa: gioca solo se è almeno la quota minima indicata, sotto la quale per il modello
+    la puntata non conviene più.</p>
+    <p>Le schedine stanno su domus (dati_server/titoli_vivo/&lt;stagione&gt;/live/schedine.json) e la pagina si vede solo dalla rete di casa.</p>
+  </footer>
+</main>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const eur = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" });
+const eurS = new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR", signDisplay: "exceptZero" });
+const pct = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0 });
+const pctS = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" });
+const num = (x, d = 2) => Number(x).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
+const ROMA = "Europe/Rome";
+const quando = t => t == null ? "–" : new Date(t).toLocaleString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit",
+  hour: "2-digit", minute: "2-digit", timeZone: ROMA });
+const giorno = t => new Date(t).toLocaleDateString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: ROMA });
+const ora = t => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: ROMA });
+const nGiornata = n => `${n}ª giornata`;
+const segnoCls = x => x > 0 ? "su" : x < 0 ? "giu" : "";
+const leggiNum = s => { const v = parseFloat(String(s ?? "").trim().replace(/\s/g, "").replace(",", ".")); return Number.isFinite(v) ? v : null; };
+const cent = x => Math.round(x * 100) / 100;
+const DURATA_MS = 2 * 3600 * 1000;           // una partita, intervallo e recupero compresi
+
+let D = null, L = null, erroreApi = null, servePin = false, avvisoPin = "";
+let G = [], perEtichetta = new Map(), perId = new Map();
+
+function h(tag, attrs, ...figli) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of figli.flat()) if (f != null && f !== false) e.append(f instanceof Node ? f : document.createTextNode(String(f)));
+  return e;
+}
+
+// ------------------------------------------------------------------ servizio delle schedine
+// Il PIN resta in questo dispositivo (localStorage) e va al servizio in ogni chiamata.
+const CHIAVE_PIN = "titoli-live-pin";
+const pinSalvato = () => { try { return localStorage.getItem(CHIAVE_PIN) || ""; } catch (e) { return ""; } };
+const salvaPin = v => { try { v ? localStorage.setItem(CHIAVE_PIN, v) : localStorage.removeItem(CHIAVE_PIN); } catch (e) { /* niente */ } };
+
+async function api(metodo, percorso, corpo) {
+  const intest = corpo ? { "Content-Type": "application/json" } : {};
+  if (pinSalvato()) intest["X-Pin"] = pinSalvato();
+  const r = await fetch("api/" + percorso, {
+    method: metodo, cache: "no-store", headers: intest, body: corpo ? JSON.stringify(corpo) : undefined });
+  let js = null;
+  try { js = await r.json(); } catch (e) { /* risposta non JSON: nginx senza servizio */ }
+  if (!r.ok || !js) {
+    const e = new Error(js && js.errore ? js.errore : `il servizio risponde ${r.status}`);
+    e.stato = r.status;
+    throw e;
+  }
+  return js;
+}
+
+function chiediPin(box) {
+  const inp = h("input", { type: "password", inputmode: "numeric", autocomplete: "off", "aria-label": "PIN", placeholder: "PIN" });
+  const msg = h("span", { class: "messaggio errore", role: "status" }, avvisoPin);
+  box.replaceChildren(h("form", { class: "pin", onsubmit: async ev => {
+    ev.preventDefault();
+    if (!inp.value.trim()) return;
+    salvaPin(inp.value.trim());
+    await carica();
+  } }, h("p", null, "Le schedine vere sono protette da un PIN. Scrivilo una volta: questo dispositivo lo ricorda."),
+    h("div", { class: "budget" }, inp, h("button", { type: "submit", class: "bottone primario" }, "Entra"), msg)));
+  if (!document.activeElement || document.activeElement === document.body) inp.focus({ preventScroll: true });
+}
+
+// ------------------------------------------------------------------ la giornata da giocare
+const partiteDi = n => (D.partite && D.partite[n]) || [];
+const puntateDi = n => (D.puntate || []).filter(p => p.giornata === n);
+const candidatiDi = n => (D.candidati || []).filter(c => c.giornata === n);
+const candidato = (n, id) => candidatiDi(n).find(c => c.id === id);
+const partita = p => p.casa ? `${p.squadra} – ${p.avversaria}` : `${p.avversaria} – ${p.squadra}`;
+
+function finestra(n) {
+  const pp = partiteDi(n), t = pp.filter(p => p.inizio).map(p => new Date(p.inizio).getTime());
+  if (!t.length) return null;
+  const prima = Math.min(...t), ultima = Math.max(...t);
+  return { prima, ultima, fine: ultima + DURATA_MS, senza: pp.length - t.length,
+    pPrima: pp.find(p => p.inizio && new Date(p.inizio).getTime() === prima),
+    pUltima: pp.find(p => p.inizio && new Date(p.inizio).getTime() === ultima) };
+}
+
+// La prima giornata decisa che non è ancora finita; altrimenti quella dopo l'ultima decisa.
+function daGiocare() {
+  const adesso = Date.now();
+  for (const g of D.giornate.filter(g => g.regolata !== 1).sort((a, b) => a.giornata - b.giornata)) {
+    const f = finestra(g.giornata);
+    if (!f || adesso < f.fine) return { n: g.giornata, g, f };
+  }
+  const n = Math.max(0, ...D.giornate.map(g => g.giornata)) + 1;
+  return n > 38 ? null : { n, g: null, f: finestra(n) };
+}
+
+// Il primo giro di domus dalle ORA_DECISIONE del giorno della prima partita.
+function oraDecisione() {
+  const giri = String((D.modello && D.modello.orari && D.modello.orari.giri) || "").split(",").map(x => x.trim()).filter(Boolean).sort();
+  const soglia = String(D.ora_decisione ?? 8).padStart(2, "0") + ":00";
+  return giri.find(x => x >= soglia) || soglia;
+}
+
+const saldoVero = () => L ? L.conto.saldo : null;
+
+// La puntata sul saldo vero: la stessa frazione di Kelly della simulazione, sotto la minima niente.
+function cifra(p) {
+  const W = saldoVero();
+  if (W == null || p.kelly == null) return p.puntata;
+  const s = cent(p.kelly * W);
+  return s < D.puntata_minima ? 0 : s;
+}
+
+// Sotto questa quota il vantaggio prudente non supera più la soglia: per il modello non si gioca.
+const eMin = () => (D.modello && D.modello.kelly && D.modello.kelly.e_min) || 0;
+const quotaMinima = p => p.vantaggio_prudente == null ? 1 / p.p_comb : (1 + eMin()) * p.quota / (1 + p.vantaggio_prudente);
+
+// Probabilità di chiudere in attivo, con le giocate indipendenti: ognuna annullata, vinta o persa.
+function pInAttivo(pp) {
+  let dist = new Map([[0, 1]]);
+  for (const p of pp) {
+    const s = Math.round(p.s * 100), v = Math.round(p.s * (p.quota - 1) * 100);
+    const esiti = [[0, 1 - p.p_gioca], [v, p.p_gioca * p.p_comb], [-s, p.p_gioca * (1 - p.p_comb)]];
+    const nuova = new Map();
+    for (const [k, q] of dist) for (const [d, r] of esiti) nuova.set(k + d, (nuova.get(k + d) || 0) + q * r);
+    dist = nuova;
+  }
+  let su = 0;
+  for (const [k, q] of dist) if (k > 0) su += q;
+  return su;
+}
+
+function righeQuando(x) {
+  const f = x.f, dl = h("dl", { class: "quando-l" });
+  const voce = (k, ...v) => dl.append(h("dt", null, k), h("dd", null, ...v));
+  if (!f) {
+    voce("Orari", "non ancora pubblicati: football-data e i bookmaker non hanno ancora le partite di questa giornata.");
+    return dl;
+  }
+  const pt = p => p ? ` · ${p.casa} – ${p.trasferta}` : "";
+  voce("Inizia", h("b", null, quando(f.prima)), pt(f.pPrima));
+  voce("Finisce", h("b", null, `${giorno(f.fine)} verso le ${ora(f.fine)}`), ` · ultima partita alle ${ora(f.ultima)}${pt(f.pUltima)}`);
+  if (f.senza) voce("", `${f.senza} ${f.senza === 1 ? "partita" : "partite"} ancora senza orario.`);
+  if (x.g) {
+    voce("Giocate", `decise ${quando(x.g.decisa)} con il saldo della simulazione di ${eur.format(x.g.saldo_prima)}.`);
+  } else {
+    voce("Giocate", h("b", null, `${giorno(f.prima)} dalle ${oraDecisione()} circa`),
+      ": il sistema le decide la mattina della prima partita, appena football-data ha gli orari.");
+  }
+  return dl;
+}
+
+function partiteLista(n) {
+  const pp = [...partiteDi(n)].sort((a, b) => (a.inizio || "~").localeCompare(b.inizio || "~"));
+  if (!pp.length) return null;
+  return h("details", { class: "tabella-vista" }, h("summary", null, `Le ${pp.length} partite della giornata`),
+    h("div", { class: "scorre" }, h("table", null, h("tbody", null,
+      pp.map(p => h("tr", null, h("td", null, p.inizio ? quando(p.inizio) : "orario da definire"), h("td", null, `${p.casa} – ${p.trasferta}`)))))));
+}
+
+function giocataConsigliata(p, n) {
+  const s = cifra(p), iniziata = p.calcio_inizio && new Date(p.calcio_inizio).getTime() <= Date.now();
+  const qmin = quotaMinima(p);
+  return h("div", { class: "sch-riga" + (iniziata ? " spenta" : "") },
+    h("div", { class: "sch-gioc" }, h("b", null, p.nome), h("span", { class: "ruolo" }, `${p.ruolo} · ${p.squadra}`)),
+    h("div", { class: "sch-partita" }, `${partita(p)} · ${quando(p.calcio_inizio)}`,
+      iniziata ? h("span", { class: "badge" }, "iniziata: non più giocabile") : null),
+    h("div", { class: "sch-evento" }, h("span", null, "Segna nella partita"),
+      h("span", { class: "sch-quota", title: "quota del bookmaker simulato" }, num(p.quota))),
+    h("div", { class: "sch-min" }, "Gioca se la quota è almeno ", h("b", null, num(qmin))),
+    h("div", { class: "sch-soldi" },
+      h("span", null, "Puntata ", h("b", null, s > 0 ? eur.format(s) : "sotto la minima")),
+      s > 0 ? h("span", null, "se segna incassi ", h("b", null, eur.format(s * p.quota))) : null),
+    h("p", { class: "sch-info" }, `Segna con probabilità ${pct.format(p.p_comb)}` +
+      (p.p_gioca < 0.995 ? `, se gioca (in campo al ${pct.format(p.p_gioca)})` : "") +
+      ` · rende in media ${pctS.format(p.vantaggio)}` + (s > 0 ? ` · utile atteso ${eurS.format(s * p.p_gioca * p.vantaggio)}` : "")),
+    !iniziata && s > 0 && L ? h("div", { class: "sch-azioni" },
+      h("button", { type: "button", class: "bottone piccolo", onclick: () => inSchedina([p], n) }, "Metti in schedina")) : null);
+}
+
+function gioca() {
+  const box = $("#gioca-corpo"), x = daGiocare();
+  if (!x) { box.replaceChildren(h("p", { class: "vuoto" }, "La stagione è finita.")); return; }
+  const testa = h("div", { class: "gioca-testa" },
+    h("div", null, h("div", { class: "t-nome" }, "Giornata da giocare"), h("div", { class: "gioca-n" }, `${x.n}ª`),
+      h("span", { class: "badge" }, !x.g ? "giocate non ancora decise" : x.f && Date.now() >= x.f.prima ? "in corso" : "giocate pronte")),
+    righeQuando(x));
+  const parti = [testa];
+  if (x.g) {
+    const pp = puntateDi(x.n).sort((a, b) => (a.calcio_inizio || "").localeCompare(b.calcio_inizio || "") || b.puntata - a.puntata);
+    if (!pp.length) {
+      const cc = candidatiDi(x.n);
+      parti.push(h("p", { class: "sch-vuota" }, cc.length
+        ? `Nessuna giocata in questa giornata: i candidati avevano una puntata sotto il minimo di ${eur.format(D.puntata_minima)}.`
+        : "Nessuna giocata in questa giornata: il modello non vede un vantaggio abbastanza sicuro a queste quote."));
+    } else {
+      const vive = pp.map(p => ({ ...p, s: cifra(p) }))
+        .filter(p => p.s > 0 && !(p.calcio_inizio && new Date(p.calcio_inizio).getTime() <= Date.now()));
+      const tot = vive.reduce((a, p) => a + p.s, 0);
+      const W = saldoVero();
+      const sch = h("div", { class: "schedina" },
+        h("div", { class: "sch-testa" },
+          h("div", null, h("div", { class: "sch-tit" }, `Da giocare · ${nGiornata(x.n)}`),
+            h("div", { class: "sch-sub" }, W != null ? `cifre sul tuo saldo di ${eur.format(W)}` : "cifre sul saldo della simulazione (servizio delle schedine non raggiungibile)")),
+          h("div", { class: "sch-n" }, pp.length === 1 ? "1 giocata" : `${pp.length} giocate`)),
+        ...pp.map(p => giocataConsigliata(p, x.n)));
+      const riga = (a, b, cls) => [h("span", null, a), h("b", { class: cls || null }, b)];
+      const atteso = vive.reduce((a, p) => a + p.s * p.p_gioca * p.vantaggio, 0);
+      const risultato = h("div", { class: "risultato" },
+        h("h4", { class: "str-tit" }, "Il risultato atteso"),
+        h("div", { class: "sch-piede riquadro" },
+          ...riga("Da puntare", vive.length ? `${eur.format(tot)} su ${vive.length} ${vive.length === 1 ? "giocata" : "giocate"}` : "niente: giocate già iniziate o sotto la minima"),
+          ...riga("Utile atteso", eurS.format(atteso), segnoCls(atteso)),
+          ...riga("Giocate vinte attese", num(vive.reduce((a, p) => a + p.p_gioca * p.p_comb, 0), 1)),
+          ...riga("Se segnano tutti", `incassi ${eur.format(vive.reduce((a, p) => a + p.s * p.quota, 0))}`),
+          ...riga("Se non segna nessuno", eurS.format(-tot), tot ? "giu" : null),
+          ...riga("Probabilità di chiudere in attivo", vive.length ? `circa ${pct.format(pInAttivo(vive))}` : "–")),
+        h("p", { class: "nota" }, "Con le quote simulate. Alla tua quota il risultato cambia: più è alta, più rende. " +
+          "La probabilità in attivo tratta le giocate come indipendenti."),
+        vive.length && L ? h("div", { class: "sch-azioni" },
+          h("button", { type: "button", class: "bottone", onclick: () => inSchedina(vive, x.n) }, "Metti tutte in schedina")) : null,
+        partiteLista(x.n));
+      parti.push(h("div", { class: "gioca-corpo" }, sch, risultato));
+      box.replaceChildren(...parti);
+      return;
+    }
+  }
+  const lista = partiteLista(x.n);
+  if (lista) parti.push(lista);
+  box.replaceChildren(...parti);
+}
+
+// ------------------------------------------------------------------ il conto
+function conto() {
+  const box = $("#conto");
+  if (servePin) { chiediPin(box); return; }
+  if (!L) {
+    box.replaceChildren(h("p", { class: "messaggio errore" }, `Il servizio delle schedine non risponde${erroreApi ? ` (${erroreApi})` : ""}: ` +
+      "le giocate da fare restano qui sopra, ma non si possono caricare né vedere le schedine."));
+    return;
+  }
+  const c = L.conto, tile = (nome, val, nota, cls) => h("div", { class: "tile" }, h("div", { class: "t-nome" }, nome),
+    h("div", { class: "t-val " + (cls || "") }, val), nota ? h("div", { class: "t-nota" }, nota) : null);
+  const modifica = h("button", { type: "button", class: "link", onclick: () => { form.hidden = false; inp.focus(); modifica.hidden = true; } }, "cambia");
+  const inp = h("input", { type: "text", inputmode: "decimal", value: num(c.budget_iniziale), "aria-label": "Budget iniziale in euro" });
+  const msg = h("span", { class: "messaggio", role: "status" });
+  const form = h("form", { class: "budget", hidden: true, onsubmit: async ev => {
+    ev.preventDefault();
+    const v = leggiNum(inp.value);
+    if (v == null || v < 0) { msg.textContent = "serve un numero"; msg.className = "messaggio errore"; return; }
+    try { L = await api("PUT", "impostazioni", { budget_iniziale: v }); disegnaVivo(); }
+    catch (e) { msg.textContent = e.message; msg.className = "messaggio errore"; }
+  } }, inp, h("button", { type: "submit", class: "bottone piccolo" }, "Salva"), msg);
+  box.replaceChildren(h("div", { class: "tiles quattro" },
+    h("div", { class: "tile" }, h("div", { class: "t-nome" }, "Saldo"), h("div", { class: "t-val" }, eur.format(c.saldo)),
+      h("div", { class: "t-nota" }, `budget iniziale ${eur.format(c.budget_iniziale)} · `, modifica,
+        pinSalvato() ? [" · ", h("button", { type: "button", class: "link", title: "Toglie il PIN da questo dispositivo",
+          onclick: () => { salvaPin(""); carica(); } }, "esci")] : null), form),
+    tile("Utile realizzato", eurS.format(c.utile), c.regolate ? `su ${eur.format(c.puntato)} puntati in ${c.regolate} ${c.regolate === 1 ? "schedina" : "schedine"}` : "nessuna schedina regolata", segnoCls(c.utile)),
+    tile("In gioco", eur.format(c.in_gioco), c.schedine - c.regolate ? `${c.schedine - c.regolate} in attesa dei voti` : "niente in attesa"),
+    tile("Giocate", `${c.vinte} vinte · ${c.perse} perse`, c.annullate ? `${c.annullate} annullate` : null)));
+}
+
+// ------------------------------------------------------------------ le mie schedine
+function esito(st, senza) {
+  const m = { "in attesa": ["·", "in attesa dei voti", ""], vinta: ["✓", "vinta", "vinta"], persa: ["✕", "persa", "persa"],
+    annullata: ["–", senza ? "annullata: nessun voto per lui" : "annullata, non è entrato", ""] }[st];
+  return h("span", { class: "esito " + m[2] }, h("i", { "aria-hidden": "true" }, m[0]), m[1]);
+}
+
+function resaModello(n, g) {
+  const c = candidato(n, g.id);
+  if (!c) return null;
+  const e = c.p_comb * g.quota - 1, qmin = quotaMinima(c);
+  return h("p", { class: "sch-info" + (g.quota < qmin ? " attenzione" : "") },
+    `Per il modello: segna al ${pct.format(c.p_comb)}, a questa quota rende in media ${pctS.format(e)}` +
+    (g.quota < qmin ? `, ma è sotto la quota minima ${num(qmin)}: con la stima prudente non conveniva.` : "."));
+}
+
+function schedinaMia(s) {
+  const multi = s.tipo === "multipla";
+  const togli = h("button", { type: "button", class: "bottone piccolo", "aria-label": "Togli questa schedina", onclick: async () => {
+    if (!confirm(`Togliere la schedina della ${nGiornata(s.giornata)} (${eur.format(s.puntata_totale)})?`)) return;
+    try { L = await api("DELETE", "schedine/" + encodeURIComponent(s.id)); disegnaVivo(); }
+    catch (e) { alert("Non sono riuscito a toglierla: " + e.message); }
+  } }, "Togli");
+  const righe = s.giocate.map(g => h("div", { class: "sch-riga" },
+    h("div", { class: "sch-gioc" }, h("b", null, g.nome), h("span", { class: "ruolo" }, g.squadra)),
+    h("div", { class: "sch-evento" }, h("span", null, "Segna nella partita"), h("span", { class: "sch-quota" }, num(g.quota))),
+    multi ? null : h("div", { class: "sch-soldi" }, h("span", null, "Puntata ", h("b", null, eur.format(g.puntata))),
+      h("span", null, "se segna incassi ", h("b", null, eur.format(g.puntata * g.quota)))),
+    h("div", { class: "sch-esito" }, esito(g.stato, g.senza_esito),
+      !multi && g.utile != null ? h("b", { class: segnoCls(g.utile) }, eurS.format(g.utile)) : null),
+    resaModello(s.giornata, g)));
+  const riga = (a, b, cls) => [h("span", null, a), h("b", { class: cls || null }, b)];
+  const piede = h("div", { class: "sch-piede" },
+    ...(multi ? riga("Puntata", eur.format(s.puntata_totale)) : riga("Totale puntato", eur.format(s.puntata_totale))),
+    ...(multi ? riga("Quota totale", num(s.quota_totale)) : []),
+    ...riga(multi ? "Se vince incassi" : "Se vincono tutte incassi", eur.format(s.vincita_potenziale)),
+    ...riga("Utile", s.utile == null ? "dopo i voti" : eurS.format(s.utile), s.utile == null ? null : segnoCls(s.utile)));
+  return h("div", { class: "schedina" },
+    h("div", { class: "sch-testa" },
+      h("div", null, h("div", { class: "sch-tit" }, `${multi ? "Multipla" : "Singole"} · ${nGiornata(s.giornata)}`),
+        h("div", { class: "sch-sub" }, `${s.bookmaker || "bookmaker non indicato"} · caricata ${quando(s.creata)}`)),
+      h("div", { class: "sch-azioni" }, h("span", { class: "sch-n" }, s.giocate.length === 1 ? "1 giocata" : `${s.giocate.length} giocate`), togli)),
+    ...righe, s.nota ? h("p", { class: "sch-vuota" }, s.nota) : null, piede);
+}
+
+function elenco() {
+  const box = $("#elenco");
+  if (!L) { box.replaceChildren(h("p", { class: "vuoto" }, servePin ? "Scrivi il PIN in «Il tuo conto» per vedere e caricare le schedine."
+    : "Le schedine si vedono quando il servizio risponde.")); return; }
+  box.replaceChildren(L.schedine.length ? h("div", { class: "elenco-sch" }, L.schedine.map(schedinaMia))
+    : h("p", { class: "vuoto" }, "Nessuna schedina caricata. Quando giochi, caricala qui sopra con le quote del bookmaker."));
+  $("#lista-bookmaker").replaceChildren(...[...new Set(L.schedine.map(s => s.bookmaker).filter(Boolean))].map(b => h("option", { value: b })));
+}
+
+// ------------------------------------------------------------------ il modulo
+const righeF = [];
+const tipo = () => document.querySelector('input[name="tipo"]:checked').value;
+const etichetta = g => `${g.nome} · ${g.squadra}`;
+
+function giocatori(lista) {
+  G = lista; perEtichetta = new Map(); perId = new Map();
+  const conte = new Map();
+  for (const g of G) conte.set(etichetta(g), (conte.get(etichetta(g)) || 0) + 1);
+  for (const g of G) {
+    const e = conte.get(etichetta(g)) > 1 ? `${etichetta(g)} (${g.ruolo})` : etichetta(g);
+    perEtichetta.set(e, g); perId.set(g.id, e);
+  }
+  $("#lista-giocatori").replaceChildren(...[...perEtichetta.keys()].map(e => h("option", { value: e })));
+}
+
+function aiuto(r) {
+  const g = perEtichetta.get(r.gioc.value.trim()), q = leggiNum(r.quota.value), n = leggiNum($("#f-giornata").value);
+  r.aiuto.className = "aiuto";
+  if (!r.gioc.value.trim()) { r.aiuto.textContent = ""; return; }
+  if (!g) { r.aiuto.textContent = "Scegli il giocatore dall'elenco che compare mentre scrivi."; return; }
+  const c = candidato(n, g.id);
+  if (!c) { r.aiuto.textContent = `${g.ruolo} · ${g.squadra}. Non è fra i candidati del modello per la ${nGiornata(n)}.`; return; }
+  const qmin = quotaMinima(c);
+  if (q == null || q <= 1) { r.aiuto.textContent = `Per il modello segna al ${pct.format(c.p_comb)}: giocalo con quota almeno ${num(qmin)}.`; return; }
+  const e = c.p_comb * q - 1;
+  r.aiuto.textContent = `Per il modello segna al ${pct.format(c.p_comb)}: a ${num(q)} rende in media ${pctS.format(e)}` +
+    (q < qmin ? `, ma è sotto la quota minima ${num(qmin)}: con la stima prudente non conviene.` : ".");
+  if (q < qmin) r.aiuto.className = "aiuto attenzione";
+}
+
+function riepilogo() {
+  const multi = tipo() === "multipla", qq = righeF.map(r => leggiNum(r.quota.value));
+  let testo = "";
+  if (multi) {
+    const P = leggiNum($("#f-puntata").value), Q = qq.every(q => q > 1) ? qq.reduce((a, q) => a * q, 1) : null;
+    testo = Q ? `Quota totale ${num(Q)}` + (P ? ` · puntata ${eur.format(P)} · se vince incassi ${eur.format(P * Q)}` : "") : "";
+  } else {
+    const pp = righeF.map(r => leggiNum(r.punt.value));
+    const tot = pp.reduce((a, p) => a + (p || 0), 0), inc = righeF.reduce((a, r, i) => a + (pp[i] && qq[i] ? pp[i] * qq[i] : 0), 0);
+    testo = tot ? `Totale puntato ${eur.format(tot)} · se vincono tutte incassi ${eur.format(inc)}` : "";
+  }
+  $("#f-riepilogo").textContent = testo;
+}
+
+function aggiornaTipo() {
+  const multi = tipo() === "multipla";
+  $("#modulo").classList.toggle("multi", multi);
+  document.querySelector(".campo-multipla").hidden = !multi;
+  riepilogo();
+}
+
+function togliRiga(r) {
+  righeF.splice(righeF.indexOf(r), 1);
+  r.el.remove();
+  if (!righeF.length) nuovaRiga();
+  riepilogo();
+}
+
+function nuovaRiga(pref = {}) {
+  const gioc = h("input", { type: "text", list: "lista-giocatori", placeholder: "cognome", autocomplete: "off", value: pref.etichetta || null });
+  const quota = h("input", { type: "text", inputmode: "decimal", placeholder: "es. 3,20", autocomplete: "off", value: pref.quota || null });
+  const punt = h("input", { type: "text", inputmode: "decimal", placeholder: "€", autocomplete: "off",
+    value: pref.puntata != null ? num(pref.puntata) : null });
+  const r = { gioc, quota, punt, aiuto: h("p", { class: "aiuto", "aria-live": "polite" }) };
+  r.el = h("div", { class: "riga-g" },
+    h("label", { class: "campo c-gioc" }, "Giocatore", gioc),
+    h("label", { class: "campo" }, "Quota", quota),
+    h("label", { class: "campo c-punt" }, "Puntata", punt),
+    h("button", { type: "button", class: "bottone piccolo togli", "aria-label": "Togli questa giocata", onclick: () => togliRiga(r) }, "✕"),
+    r.aiuto);
+  for (const i of [gioc, quota, punt]) i.addEventListener("input", () => { aiuto(r); riepilogo(); });
+  righeF.push(r);
+  $("#righe").append(r.el);
+  aiuto(r);
+  return r;
+}
+
+// Dalle giocate consigliate al modulo: giocatore e puntata, la quota la scrivi tu.
+function inSchedina(pp, n) {
+  $("#f-giornata").value = n;
+  document.querySelector('input[name="tipo"][value="singole"]').checked = true;
+  aggiornaTipo();
+  for (const r of [...righeF]) if (!r.gioc.value.trim() && !r.quota.value.trim()) togliRiga(r);
+  let prima = null;
+  for (const p of pp) {
+    if (righeF.some(r => perEtichetta.get(r.gioc.value.trim())?.id === p.id)) continue;
+    const r = nuovaRiga({ etichetta: perId.get(p.id) || p.nome, puntata: p.s ?? cifra(p) });
+    prima = prima || r;
+  }
+  if (righeF.length > 1 && !righeF[0].gioc.value.trim()) togliRiga(righeF[0]);
+  righeF.forEach(aiuto);
+  riepilogo();
+  $("#carica").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (prima) setTimeout(() => prima.quota.focus({ preventScroll: true }), 400);
+  messaggio("Scrivi la quota del tuo bookmaker per ogni giocata, poi salva.", "");
+}
+
+function messaggio(t, cls) { const m = $("#f-messaggio"); m.textContent = t; m.className = "messaggio " + (cls || ""); }
+
+async function salva(ev) {
+  ev.preventDefault();
+  const multi = tipo() === "multipla", n = leggiNum($("#f-giornata").value);
+  const giocate = [];
+  for (const [i, r] of righeF.entries()) {
+    if (!r.gioc.value.trim() && !r.quota.value.trim() && !r.punt.value.trim()) continue;
+    const g = perEtichetta.get(r.gioc.value.trim());
+    if (!g) return messaggio(`Giocata ${i + 1}: scegli il giocatore dall'elenco.`, "errore");
+    const q = leggiNum(r.quota.value);
+    if (!(q > 1)) return messaggio(`Giocata ${i + 1}: manca la quota (maggiore di 1).`, "errore");
+    const x = { id: g.id, nome: g.nome, squadra: g.squadra, quota: q };
+    if (!multi) {
+      const p = leggiNum(r.punt.value);
+      if (!(p > 0)) return messaggio(`Giocata ${i + 1}: manca la puntata.`, "errore");
+      x.puntata = p;
+    }
+    giocate.push(x);
+  }
+  if (!giocate.length) return messaggio("Aggiungi almeno una giocata.", "errore");
+  const corpo = { giornata: n, bookmaker: $("#f-bookmaker").value, tipo: tipo(), nota: $("#f-nota").value, giocate };
+  if (multi) corpo.puntata = leggiNum($("#f-puntata").value);
+  $("#f-salva").disabled = true;
+  try {
+    L = await api("POST", "schedine", corpo);
+    for (const r of [...righeF]) togliRiga(r);
+    $("#f-puntata").value = ""; $("#f-nota").value = "";
+    messaggio(`Schedina salvata: ${giocate.length} ${giocate.length === 1 ? "giocata" : "giocate"} per la ${nGiornata(n)}.`, "ok");
+    disegnaVivo();
+  } catch (e) {
+    messaggio("Non salvata: " + e.message, "errore");
+  } finally {
+    $("#f-salva").disabled = !L;
+  }
+}
+
+// ------------------------------------------------------------------ insieme
+function disegnaVivo() { gioca(); conto(); elenco(); $("#f-salva").disabled = !L; }
+
+async function carica() {
+  const [d, l, g] = await Promise.allSettled([
+    fetch("dati.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()),
+    api("GET", "live"),
+    G.length ? Promise.resolve(null) : fetch("giocatori.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json())]);
+  if (d.status !== "fulfilled") { $("#stato").textContent = "Dati non disponibili: " + d.reason.message; return; }
+  D = d.value;
+  L = l.status === "fulfilled" ? l.value : null;
+  erroreApi = l.status === "fulfilled" ? null : l.reason.message;
+  servePin = l.status !== "fulfilled" && [401, 429].includes(l.reason.stato);
+  avvisoPin = servePin && (l.reason.stato === 429 || pinSalvato()) ? erroreApi : "";
+  // un PIN sbagliato non si riprova a ogni aggiornamento: conterebbe come un altro tentativo
+  if (servePin && l.reason.stato === 401) salvaPin("");
+  if (g.status === "fulfilled" && g.value) giocatori(g.value);
+  $("#stagione").textContent = D.stagione;
+  $("#aggiornata").textContent = `Aggiornata ${quando(D.aggiornata)}`;
+  $("#stato").textContent = D.stato || "";
+  if (!$("#f-giornata").value) { const x = daGiocare(); $("#f-giornata").value = x ? x.n : ""; }
+  disegnaVivo();
+  righeF.forEach(aiuto);
+}
+
+$("#modulo").addEventListener("submit", salva);
+$("#f-aggiungi").addEventListener("click", () => nuovaRiga().gioc.focus());
+$("#f-puntata").addEventListener("input", riepilogo);
+$("#f-giornata").addEventListener("input", () => righeF.forEach(aiuto));
+document.querySelectorAll('input[name="tipo"]').forEach(i => i.addEventListener("change", aggiornaTipo));
+nuovaRiga();
+carica();
+setInterval(carica, 5 * 60 * 1000);
+</script>
+</body>
+</html>

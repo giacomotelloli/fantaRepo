@@ -355,6 +355,10 @@ def test_giro_fa_chiusura_e_decisione_una_volta_sola(tmp_path, monkeypatch):
     # i calci d'inizio per il pianificatore, nel formato che legge servizio
     calci = servizio.fischi(tmp_path / "fischi.json")
     assert [c.isoformat() for c in calci] == [pd.Timestamp(p["commence_time"]).isoformat() for p in PARTITE]
+    # e le partite con giornata e squadre del calendario, per la pagina
+    pp = json.loads((tmp_path / "fischi.json").read_text(encoding="utf-8"))["partite"]
+    assert [(p["giornata"], p["casa"], p["trasferta"]) for p in pp] == [
+        (17, "Cagliari", "Genoa"), (17, "Como", "Lecce"), (18, "Roma", "Lazio")]
 
     # al giro dopo: la chiusura di e1 c'è già, la decisione di e2 era vuota e si riprova
     s.chiamate.clear()

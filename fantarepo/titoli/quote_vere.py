@@ -54,7 +54,7 @@ from fantarepo import config
 from fantarepo.titoli import dati, vivo
 
 FINESTRA_CHIUSURA = pd.Timedelta(minutes=30)   # foto di chiusura: partite che iniziano entro mezz'ora
-GIORNI_FISCHI = 8                              # calci d'inizio passati al pianificatore
+GIORNI_FISCHI = 14                             # partite passate al pianificatore e alla pagina
 COL_FOTO = ["presa", "momento", "giornata", "evento", "casa", "trasferta", "inizio", "crediti", "quote"]
 log_ = logging.getLogger("fantarepo.titoli.quote_vere")
 
@@ -538,11 +538,16 @@ def calendario(stagione: str) -> pd.DataFrame:
     return load_calendar(dati.HISTORY_DIR / f"seriea_calendar_{dati._tag(stagione)}.xlsx")
 
 
+def squadre_evento(evento: dict, cal: pd.DataFrame) -> tuple:
+    """(casa, trasferta) con i nomi del calendario; None dove non si riconoscono."""
+    squadre = sorted(set(cal["team1"]) | set(cal["team2"]))
+    return (squadra_listone(evento.get("home_team", ""), squadre),
+            squadra_listone(evento.get("away_team", ""), squadre))
+
+
 def giornata_evento(evento: dict, cal: pd.DataFrame):
     """La giornata del calendario per una partita del bookmaker; None se non si trova."""
-    squadre = sorted(set(cal["team1"]) | set(cal["team2"]))
-    casa = squadra_listone(evento.get("home_team", ""), squadre)
-    fuori = squadra_listone(evento.get("away_team", ""), squadre)
+    casa, fuori = squadre_evento(evento, cal)
     r = cal[(cal["team1"] == casa) & (cal["team2"] == fuori)]
     return int(r["matchday"].iloc[0]) if len(r) == 1 else None
 
@@ -563,13 +568,14 @@ def _fatte(stagione: str) -> set:
     return set(zip(t["evento"].astype(str), t["momento"]))
 
 
-def scrivi_fischi(inizi: list, ora: pd.Timestamp) -> Path:
-    """I calci d'inizio dei prossimi giorni per il pianificatore (servizio.FISCHI)."""
+def scrivi_fischi(inizi: list, ora: pd.Timestamp, partite: list | None = None) -> Path:
+    """I calci d'inizio dei prossimi giorni per il pianificatore (servizio.FISCHI) e, con
+    le squadre e la giornata, per la pagina quando football-data non ha ancora gli orari."""
     f = vivo.RADICE / "fischi.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"aggiornato": ora.isoformat(), "fischi": [t.isoformat() for t in inizi]}),
-                   encoding="utf-8")
+    tmp.write_text(json.dumps({"aggiornato": ora.isoformat(), "fischi": [t.isoformat() for t in inizi],
+                               "partite": partite or []}, ensure_ascii=False), encoding="utf-8")
     tmp.replace(f)
     return f
 
@@ -579,9 +585,19 @@ def giro(stagione: str, ora: pd.Timestamp | None = None, bookmakers=TOA_BOOKMAKE
     ora = ora if ora is not None else pd.Timestamp.now(tz="UTC")
     with requests.Session() as s:
         ev = _eventi_toa(s, ora, GIORNI_FISCHI)
-        scrivi_fischi(sorted({pd.Timestamp(e["commence_time"]) for e in ev}), ora)
-        cal = calendario(stagione)
+        inizi = sorted({pd.Timestamp(e["commence_time"]) for e in ev})
+        try:
+            cal = calendario(stagione)
+        except Exception as e:              # le sveglie del pianificatore servono lo stesso
+            scrivi_fischi(inizi, ora)
+            raise ErroreQuote(f"calendario della stagione non leggibile: {e}") from e
         giornate = {e["id"]: giornata_evento(e, cal) for e in ev}
+        partite = []
+        for e in ev:
+            casa, fuori = squadre_evento(e, cal)
+            partite.append({"giornata": giornate[e["id"]], "casa": casa, "trasferta": fuori,
+                            "inizio": pd.Timestamp(e["commence_time"]).isoformat()})
+        scrivi_fischi(inizi, ora, partite)
         fatte, dec = _fatte(stagione), decise(stagione)
         lista = []
         for e in ev:

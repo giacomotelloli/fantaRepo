@@ -11,7 +11,7 @@
 # I dati vanno in ~/fantaRepo/dati_server, che git ignora. Calendari e quotazioni ogni
 # volta; voti dal 2024-25, risultati di football-data e data/titoli_vivo solo se sul
 # server non ci sono ancora, perché poi li aggiorna il server. Le chiavi (credenziali di
-# fantacalcio.it, The Odds API) passano dal .env del portatile a deploy/titoli/.env del
+# fantacalcio.it, The Odds API, PIN della pagina live) passano dal .env del portatile a deploy/titoli/.env del
 # server una per una, solo se lì mancano, leggibili solo dall'utente; i valori passano
 # per ssh e non si stampano mai.
 # --voti è la riserva se il server riceve 403 da fantacalcio.it: il portatile scarica i
@@ -20,7 +20,7 @@ set -euo pipefail
 SOLO_VOTI=0
 SOLO_CHIAVI=0
 TARGET="jack@domus"
-CHIAVI="FANTACALCIO_USER FANTACALCIO_PASSWORD THE_ODDS_API_KEY ODDS_API_IO_KEY"
+CHIAVI="FANTACALCIO_USER FANTACALCIO_PASSWORD THE_ODDS_API_KEY ODDS_API_IO_KEY LIVE_PIN"
 for a in "$@"; do
   case "$a" in
     --voti) SOLO_VOTI=1 ;;

@@ -14,6 +14,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }      /* anche dove una regola dà display: flex o grid */
 html, body { margin: 0; }
 .viz-root { background: var(--page); color: var(--ink); min-height: 100vh;
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -269,3 +270,80 @@ a { color: var(--s1); }
 }
 .f-pezzo.scorre { -webkit-mask-image: linear-gradient(to right, #000 80%, transparent);
   mask-image: linear-gradient(to right, #000 80%, transparent); }
+
+/* pagina live: la giornata da giocare, il conto vero, il modulo delle schedine */
+.gioca-testa { display: grid; grid-template-columns: auto 1fr; gap: 12px 32px; align-items: start; }
+@media (max-width: 640px) { .gioca-testa { grid-template-columns: 1fr; } }
+.gioca-testa .t-nome { font-size: 14px; color: var(--ink-2); }
+.gioca-n { font-size: 48px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; margin: 2px 0 6px; }
+.quando-l { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+.quando-l dt { color: var(--ink-2); }
+.quando-l dd { margin: 0; }
+.quando-l b { font-weight: 600; }
+.gioca-corpo { display: grid; grid-template-columns: minmax(300px, 500px) 1fr; gap: 24px; margin-top: 18px; align-items: start; }
+@media (max-width: 860px) { .gioca-corpo { grid-template-columns: 1fr; } .gioca-corpo .risultato { order: -1; } }
+#gioca-corpo > .sch-vuota, #gioca-corpo > .tabella-vista { margin-top: 14px; padding-left: 0; }
+.sch-min { font-size: 14px; }
+.sch-min b { font-variant-numeric: tabular-nums; }
+.sch-info { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.sch-info.attenzione, .aiuto.attenzione { color: var(--down); }
+.sch-riga.spenta > :not(.sch-partita) { opacity: 0.55; }
+.sch-partita .badge { margin-left: 8px; }
+.sch-azioni { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.sch-testa .sch-azioni { margin-top: 0; }
+.risultato .riquadro { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; }
+.risultato .nota { margin-bottom: 12px; }
+.bottone { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--surface); color: var(--ink); cursor: pointer; }
+.bottone:hover { border-color: var(--ink-2); }
+.bottone.primario { background: var(--ink); border-color: var(--ink); color: var(--surface); font-weight: 600; }
+.bottone.primario:hover { filter: brightness(1.15); }
+.bottone.piccolo { font-size: 13px; padding: 3px 10px; }
+.bottone:disabled { opacity: 0.45; cursor: default; }
+.bottone:focus-visible, .link:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.link { font: inherit; padding: 0; border: none; background: none; color: var(--s1); cursor: pointer; text-decoration: underline; }
+.tiles.quattro { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .tiles.quattro { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .tiles.quattro { grid-template-columns: 1fr; } }
+.budget { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.budget input { width: 110px; }
+.modulo { display: grid; gap: 14px; }
+.modulo-testa { display: grid; grid-template-columns: 110px minmax(160px, 260px) auto; gap: 12px; align-items: end; }
+@media (max-width: 560px) { .modulo-testa { grid-template-columns: 1fr 1fr; } .segmenti-campo { grid-column: 1 / -1; } }
+.campo { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); min-width: 0; }
+.campo input, .budget input { font: inherit; font-size: 15px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 8px; padding: 7px 10px; min-width: 0; width: 100%; }
+.budget input { width: 110px; }
+.campo input:focus-visible, .budget input:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; border-color: var(--s1); }
+.segmenti-campo { border: none; margin: 0; padding: 0; }
+.segmenti-campo legend { padding: 0; margin-bottom: 4px; }
+.segmenti { display: inline-flex; justify-self: start; border: 1px solid var(--axis); border-radius: 999px; overflow: hidden; }
+.segmenti label { position: relative; padding: 7px 16px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.segmenti label + label { border-left: 1px solid var(--axis); }
+.segmenti input { position: absolute; opacity: 0; pointer-events: none; }
+.segmenti label:has(input:checked) { background: var(--surface-2); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--s1); }
+.segmenti label:has(input:focus-visible) { outline: 2px solid var(--s1); outline-offset: -2px; }
+#righe { display: grid; }
+.riga-g { display: grid; grid-template-columns: minmax(0, 1fr) 110px 110px auto; gap: 6px 10px; align-items: end;
+  padding: 12px 0 10px; border-top: 1px solid var(--grid); }
+.riga-g:last-child { border-bottom: 1px solid var(--grid); }
+.riga-g .togli { margin-bottom: 4px; }
+.modulo.multi .c-punt { display: none; }
+.modulo.multi .riga-g { grid-template-columns: minmax(0, 1fr) 110px auto; }
+@media (max-width: 560px) {
+  .riga-g { grid-template-columns: 1fr 1fr auto; }
+  .riga-g .c-gioc { grid-column: 1 / -1; }
+  .modulo.multi .riga-g { grid-template-columns: 1fr auto; }
+}
+.aiuto { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); min-height: 0; }
+.aiuto:empty { display: none; }
+.modulo-azioni { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.campo-multipla { width: 200px; }
+.modulo-piede { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.riepilogo { font-size: 14px; font-variant-numeric: tabular-nums; }
+.messaggio { font-size: 14px; }
+.messaggio:empty { display: none; }
+.messaggio.errore { color: var(--down); }
+.messaggio.ok { color: var(--up); }
+.elenco-sch { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 480px) { .elenco-sch { grid-template-columns: 1fr; } }

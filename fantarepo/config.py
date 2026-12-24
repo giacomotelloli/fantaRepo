@@ -74,6 +74,8 @@ FANTACALCIO_PASSWORD = os.getenv("FANTACALCIO_PASSWORD", "")
 
 # Quote vere dei bookmaker (titoli): chiave di odds-api.io, solo nel .env
 ODDS_API_IO_KEY = os.getenv("ODDS_API_IO_KEY", "")
+# The Odds API (the-odds-api.com, un'altra azienda): piano gratuito da 500 crediti al mese
+THE_ODDS_API_KEY = os.getenv("THE_ODDS_API_KEY", "")
 
 # --- Regole di lega (asta) --------------------------------------------------
 

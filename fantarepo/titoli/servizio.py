@@ -1,6 +1,7 @@
 """Pianificatore sul server per i titoli dal vivo e la simulazione in paper.
 
-    python -m fantarepo.titoli.servizio
+    python -m fantarepo.titoli.servizio              pianificatore, per sempre
+    python -m fantarepo.titoli.servizio --una-volta  un giro subito (titoli.sh giro), poi esce
 
 Gira per sempre: all'avvio e poi agli orari di TITOLI_ORARI (ora italiana, separati
 da virgole) esegue, ognuno in un processo separato perché un errore non fermi il
@@ -12,10 +13,15 @@ Con TITOLI_VOTI=0 il ciclo non cerca i voti: arrivano dal portatile.
 Il primo giro dopo i voti di una giornata la regola e decide le puntate della prossima.
 Con THE_ODDS_API_KEY nell'ambiente si sveglia anche ANTICIPO_FISCHIO prima di ogni calcio
 d'inizio (letto da FISCHI, che scrive quote_vere giro) per la foto di chiusura.
+
+Un giro alla volta: il pianificatore e --una-volta prendono lo stesso lucchetto (LUCCHETTO,
+flock), così un giro lanciato a mano mentre ne gira uno a orario aspetta che finisca. Due
+giri insieme deciderebbero due volte la stessa giornata e farebbero due volte le stesse foto.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -32,6 +38,25 @@ TZ = ZoneInfo("Europe/Rome")
 FISCHI = config.DATA_DIR / "titoli_vivo" / "fischi.json"     # i calci d'inizio, da quote_vere giro
 ANTICIPO_FISCHIO = timedelta(minutes=20)                     # la foto di chiusura, prima di ogni partita
 QUOTE = ["fantarepo.titoli.quote_vere", "giro", "--log"]
+LUCCHETTO = config.DATA_DIR / "titoli_vivo" / ".giro.lock"
+
+
+@contextlib.contextmanager
+def in_fila(f: Path | None = None):
+    """Un giro alla volta fra processi (flock esclusivo); su Windows non serve e non c'è."""
+    try:
+        import fcntl
+    except ImportError:
+        yield
+        return
+    f = f if f is not None else LUCCHETTO
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with open(f, "a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def prossimo(ora: datetime, orari: list) -> datetime:
@@ -80,14 +105,18 @@ def lancia(args: list) -> None:
 
 
 def giro(voti: bool, quote: bool = False) -> None:
-    for args in comandi(voti, quote):
-        lancia(args)
+    with in_fila():
+        for args in comandi(voti, quote):
+            lancia(args)
 
 
 def main() -> int:
     orari = [o.strip() for o in os.getenv("TITOLI_ORARI", DEFAULT_ORARI).split(",") if o.strip()]
     voti = os.getenv("TITOLI_VOTI", "1") != "0"
     quote = bool(os.getenv("THE_ODDS_API_KEY"))
+    if "--una-volta" in sys.argv[1:]:
+        giro(voti, quote)
+        return 0
     print(f"pianificatore: giri alle {', '.join(orari)}, voti {'dal server' if voti else 'dal portatile'}, "
           f"quote vere {'anche prima di ogni partita' if quote else 'no (manca THE_ODDS_API_KEY)'}", flush=True)
     giro(voti, quote)
@@ -96,7 +125,8 @@ def main() -> int:
         while (attesa := (t - datetime.now(TZ)).total_seconds()) > 0:
             time.sleep(min(attesa, 600))      # a piccoli passi: robusto a sospensioni e cambi d'ora
         if solo_quote:
-            lancia(QUOTE)
+            with in_fila():
+                lancia(QUOTE)
         else:
             giro(voti, quote)
 

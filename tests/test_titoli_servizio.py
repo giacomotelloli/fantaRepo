@@ -44,3 +44,23 @@ def test_comandi_con_e_senza_quote():
     assert servizio.comandi(True, False)[-1][:2] == ["fantarepo.titoli.paper", "esegui"]
     c = servizio.comandi(False, True)
     assert c[-1] == servizio.QUOTE and "--voti" not in c[0]
+
+
+def test_un_giro_alla_volta(tmp_path):
+    import threading
+    import time
+    f = tmp_path / "giro.lock"
+    ordine = []
+
+    def giro(nome):
+        with servizio.in_fila(f):
+            ordine.append(nome + " inizia")
+            time.sleep(0.2)
+            ordine.append(nome + " finisce")
+    a = threading.Thread(target=giro, args=("a",))
+    a.start()
+    time.sleep(0.05)
+    giro("b")
+    a.join()
+    if hasattr(__import__("os"), "fork"):          # su Windows il lucchetto non c'è
+        assert ordine == ["a inizia", "a finisce", "b inizia", "b finisce"]

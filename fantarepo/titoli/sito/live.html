@@ -84,6 +84,7 @@
   </footer>
 </main>
 </div>
+<div id="stampa"></div>
 
 <script>
 "use strict";
@@ -296,7 +297,8 @@ function gioca() {
         h("div", { class: "sch-testa" },
           h("div", null, h("div", { class: "sch-tit" }, `Da giocare · ${nGiornata(x.n)}`),
             h("div", { class: "sch-sub" }, W != null ? `cifre sul tuo saldo di ${eur.format(W)}` : "cifre sul saldo della simulazione (servizio delle schedine non raggiungibile)")),
-          h("div", { class: "sch-n" }, pp.length === 1 ? "1 giocata" : `${pp.length} giocate`)),
+          h("div", { class: "sch-azioni" }, h("span", { class: "sch-n" }, pp.length === 1 ? "1 giocata" : `${pp.length} giocate`),
+            vive.length ? bottonePdf(() => pdfConsigliata(x, vive, W)) : null)),
         ...pp.map(p => giocataConsigliata(p, x.n)));
       const riga = (a, b, cls) => [h("span", null, a), h("b", { class: cls || null }, b)];
       const atteso = vive.reduce((a, p) => a + p.s * p.p_gioca * p.vantaggio, 0);
@@ -461,7 +463,8 @@ function disegnaEsito() {
       h("div", { class: "schedina" }, h("div", { class: "sch-testa" },
         h("div", null, h("div", { class: "sch-tit" }, `Da giocare alle tue quote · ${nGiornata(r.giornata)}`),
           h("div", { class: "sch-sub" }, "Kelly vincolato sugli scenari della giornata, come la simulazione")),
-        h("div", { class: "sch-n" }, si.length === 1 ? "1 giocata" : `${si.length} giocate`)), ...si.map(rigaOttima)),
+        h("div", { class: "sch-azioni" }, h("span", { class: "sch-n" }, si.length === 1 ? "1 giocata" : `${si.length} giocate`),
+          bottonePdf(() => pdfOttima(r, vive)))), ...si.map(rigaOttima)),
       h("div", { class: "risultato" }, h("h4", { class: "str-tit" }, "Il risultato atteso"),
         h("div", { class: "sch-piede riquadro" },
           ...riga("Da puntare", eur.format(r.puntato)),
@@ -481,6 +484,110 @@ function disegnaEsito() {
     "tipico dei bookmaker veri. Se il tuo bookmaker tiene un margine diverso la correzione sbaglia un po': le cifre sono un'indicazione, " +
     "da verificare con le giornate giocate."));
   box.replaceChildren(h("div", { class: "esito-ottimo" }, ...parti));
+}
+
+// ------------------------------------------------------------------ esporta in PDF
+// La schedina in un foglio chiaro e pulito (#stampa), poi la stampa del browser: lì si sceglie
+// «Salva come PDF». Il titolo della pagina diventa il nome proposto per il file.
+const bottonePdf = fn => h("button", { type: "button", class: "bottone piccolo", title: "Apre la stampa: scegli «Salva come PDF»",
+  onclick: fn }, "Esporta PDF");
+const giornoFile = () => new Date().toLocaleDateString("sv-SE", { timeZone: ROMA });     // 2026-12-24
+const sottoSt = (...t) => h("span", { class: "st-sotto" }, t.filter(Boolean).join(" · "));
+
+// La partita e l'orario di un giocatore, dal listino o dai candidati (le schedine caricate non li hanno).
+function partitaDi(n, id) {
+  const g = giocLI(n, id) || candidato(n, id);
+  return g ? { testo: partita(g), inizio: g.calcio_inizio } : null;
+}
+
+function esportaPdf(sch) {
+  const num_ = c => c.num ? "num" : null;
+  $("#stampa").replaceChildren(
+    h("header", { class: "st-testa" },
+      h("div", { class: "st-marca" }, `Giocatori come titoli · Serie A ${D ? D.stagione : ""}`),
+      h("h1", null, sch.titolo), h("p", null, sch.sotto)),
+    h("table", null,
+      h("thead", null, h("tr", null, sch.colonne.map(c => h("th", { class: num_(c) }, c.nome)))),
+      h("tbody", null, sch.righe.map(r => h("tr", null, sch.colonne.map(c => h("td", { class: num_(c) }, c.val(r))))))),
+    h("dl", { class: "st-totali" }, sch.totali.filter(Boolean).flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)])),
+    ...(sch.note || []).map(t => h("p", { class: "st-nota" }, t)),
+    h("p", { class: "st-piede" }, `Esportata ${quando(Date.now())} da live.html su domus`));
+  const titolo = document.title;
+  const fine = () => {
+    document.body.classList.remove("stampa-attiva");
+    document.title = titolo;
+    window.removeEventListener("afterprint", fine);
+  };
+  document.title = sch.file;
+  document.body.classList.add("stampa-attiva");
+  window.addEventListener("afterprint", fine);
+  window.print();
+}
+
+const colGiocatore = { nome: "Giocatore", val: r => [h("b", null, r.nome), sottoSt(r.ruolo, r.squadra)] };
+const colPartita = n => ({ nome: "Partita", val: r => {
+  const p = r.avversaria ? { testo: partita(r), inizio: r.calcio_inizio } : partitaDi(n, r.id);
+  return p ? [p.testo, sottoSt(p.inizio ? quando(p.inizio) : "orario da definire")] : "–";
+} });
+const colEvento = { nome: "Scommessa", val: () => "Segna nella partita" };
+const colPuntata = { nome: "Puntata", num: true, val: r => h("b", null, eur.format(r.s)) };
+const colIncasso = { nome: "Se segna incassi", num: true, val: r => eur.format(r.s * r.quota) };
+const colSegna = { nome: "Segna", num: true, val: r => [pct.format(r.p_comb), sottoSt(r.p_gioca < 0.995 ? `in campo al ${pct.format(r.p_gioca)}` : "se gioca")] };
+
+function totaliAttesi(vive) {
+  const tot = vive.reduce((a, p) => a + p.s, 0), atteso = vive.reduce((a, p) => a + p.s * p.p_gioca * p.vantaggio, 0);
+  return [["Da puntare", `${eur.format(tot)} su ${vive.length} ${vive.length === 1 ? "giocata" : "giocate"}`],
+    ["Se segnano tutti", `incassi ${eur.format(vive.reduce((a, p) => a + p.s * p.quota, 0))}`],
+    ["Se non segna nessuno", eurS.format(-tot)],
+    ["Utile atteso (media)", eurS.format(atteso)],
+    ["Giocate vinte attese", num(vive.reduce((a, p) => a + p.p_gioca * p.p_comb, 0), 1)],
+    ["Probabilità di chiudere in attivo", `circa ${pct.format(pInAttivo(vive))}`]];
+}
+const NOTA_MEDIA = "L'utile atteso è la media su tutti gli esiti possibili, non la vincita: in una giornata vera esce uno solo " +
+  "dei risultati, da «nessuno segna» a «segnano tutti». Se il giocatore non entra in campo la giocata è annullata.";
+
+function pdfConsigliata(x, vive, W) {
+  esportaPdf({
+    titolo: `Schedina consigliata · ${nGiornata(x.n)}`, file: `schedina-g${x.n}-consigliata-${giornoFile()}`,
+    sotto: [x.f ? `dal ${quando(x.f.prima)} al ${giorno(x.f.fine)}` : null, x.g ? `decisa ${quando(x.g.decisa)}` : null,
+      W != null ? `cifre sul saldo di ${eur.format(W)}` : null].filter(Boolean).join(" · "),
+    colonne: [colGiocatore, colPartita(x.n), colEvento,
+      { nome: "Quota simulata", num: true, val: r => num(r.quota) },
+      { nome: "Gioca da quota", num: true, val: r => { const q = quotaMinima(r, x.n); return q == null ? "mai" : h("b", null, num(q)); } },
+      colPuntata, colIncasso, colSegna],
+    righe: vive, totali: totaliAttesi(vive),
+    note: ["Le quote sono quelle del bookmaker simulato: sul tuo bookmaker gioca ogni giocatore solo se la quota è almeno quella in " +
+      "«Gioca da quota», e i risultati attesi cambiano con la tua quota.", NOTA_MEDIA] });
+}
+
+function pdfOttima(r, vive) {
+  esportaPdf({
+    titolo: `Schedina alle tue quote · ${nGiornata(r.giornata)}`, file: `schedina-g${r.giornata}-tue-quote-${giornoFile()}`,
+    sotto: `calcolata ${quando(Date.now())} · cifre sul saldo di ${eur.format(r.saldo)}`,
+    colonne: [colGiocatore, colPartita(r.giornata), colEvento, { nome: "Quota", num: true, val: r => h("b", null, num(r.quota)) },
+      colPuntata, colIncasso, colSegna, { nome: "Rende in media", num: true, val: r => pctS.format(r.vantaggio) }],
+    righe: vive, totali: totaliAttesi(vive),
+    note: ["Puntate ottime con le quote che hai scritto: Kelly vincolato sugli scenari della giornata, con la quota corretta " +
+      "per il margine tipico dei bookmaker veri.", NOTA_MEDIA] });
+}
+
+function pdfMia(s) {
+  const multi = s.tipo === "multipla", righe = s.giocate.map(g => ({ ...g, s: g.puntata }));
+  const colonne = [colGiocatore, colPartita(s.giornata), colEvento, { nome: "Quota", num: true, val: r => h("b", null, num(r.quota)) }];
+  if (!multi) colonne.push(colPuntata, colIncasso);
+  colonne.push({ nome: "Esito", val: r => ({ "in attesa": "in attesa dei voti", vinta: "vinta", persa: "persa",
+    annullata: r.senza_esito ? "annullata: nessun voto" : "annullata, non è entrato" }[r.stato] || r.stato) +
+    (!multi && r.utile != null ? ` (${eurS.format(r.utile)})` : "") });
+  esportaPdf({
+    titolo: `Schedina ${multi ? "multipla" : "di singole"} · ${nGiornata(s.giornata)}`,
+    file: `schedina-g${s.giornata}-${(s.bookmaker || "bookmaker").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${s.id.slice(0, 6)}`,
+    sotto: `${s.bookmaker || "bookmaker non indicato"} · caricata ${quando(s.creata)}`,
+    colonne, righe,
+    totali: [multi ? ["Puntata", eur.format(s.puntata_totale)] : ["Totale puntato", eur.format(s.puntata_totale)],
+      multi ? ["Quota totale", num(s.quota_totale)] : null,
+      [multi ? "Se vince incassi" : "Se vincono tutte incassi", eur.format(s.vincita_potenziale)],
+      ["Utile", s.utile == null ? "dopo i voti" : eurS.format(s.utile)]],
+    note: s.nota ? [`Nota: ${s.nota}`] : [] });
 }
 
 // ------------------------------------------------------------------ il conto
@@ -556,7 +663,8 @@ function schedinaMia(s) {
     h("div", { class: "sch-testa" },
       h("div", null, h("div", { class: "sch-tit" }, `${multi ? "Multipla" : "Singole"} · ${nGiornata(s.giornata)}`),
         h("div", { class: "sch-sub" }, `${s.bookmaker || "bookmaker non indicato"} · caricata ${quando(s.creata)}`)),
-      h("div", { class: "sch-azioni" }, h("span", { class: "sch-n" }, s.giocate.length === 1 ? "1 giocata" : `${s.giocate.length} giocate`), togli)),
+      h("div", { class: "sch-azioni" }, h("span", { class: "sch-n" }, s.giocate.length === 1 ? "1 giocata" : `${s.giocate.length} giocate`),
+        bottonePdf(() => pdfMia(s)), togli)),
     ...righe, s.nota ? h("p", { class: "sch-vuota" }, s.nota) : null, piede);
 }
 

@@ -380,3 +380,28 @@ a { color: var(--s1); }
   .listino .c-quota input { width: 78px; }
   .q-stato { min-width: 0; text-align: center; }
 }
+
+/* esporta in PDF: in stampa solo il foglio della schedina, chiaro su ogni tema */
+#stampa { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  body.stampa-attiva .viz-root { display: none; }
+  body.stampa-attiva #stampa { display: block; }
+  #stampa { color: #111; background: #fff; font: 10pt/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #stampa .st-testa { border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 12px; }
+  #stampa .st-marca { font-size: 9pt; color: #555; text-transform: uppercase; letter-spacing: 0.04em; }
+  #stampa h1 { font-size: 17pt; margin: 2px 0 2px; color: #111; }
+  #stampa header p { color: #333; }
+  #stampa table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #stampa th { text-align: left; font-size: 8.5pt; color: #555; font-weight: 600; border-bottom: 1px solid #111; padding: 4px 5px; }
+  #stampa td { border-bottom: 1px solid #ccc; padding: 5px; vertical-align: top; white-space: normal; color: #111; }
+  #stampa tr { break-inside: avoid; }
+  #stampa .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #stampa .st-sotto { display: block; font-size: 8.5pt; color: #555; font-weight: 400; }
+  #stampa .st-totali { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 3px 18px; margin: 12px 0;
+    font-variant-numeric: tabular-nums; break-inside: avoid; }
+  #stampa .st-totali dt { color: #444; }
+  #stampa .st-totali dd { margin: 0; text-align: right; font-weight: 600; }
+  #stampa .st-nota { font-size: 8.5pt; color: #444; margin-top: 6px; }
+  #stampa .st-piede { font-size: 8pt; color: #777; margin-top: 14px; border-top: 1px solid #ccc; padding-top: 6px; }
+}

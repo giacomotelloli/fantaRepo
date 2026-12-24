@@ -116,6 +116,9 @@ def test_pagina_senza_dati(tmp_path, monkeypatch):
     live = (d / "live.html").read_text(encoding="utf-8")
     assert 'fetch("api/' in live and "giocatori.json" in live and "Gioca la schedina" in live
     assert '"X-Pin"' in live
+    # le puntate alle quote del bookmaker e l'export delle schedine in PDF (stampa del browser)
+    assert "listino.json" in live and '"ottimizza"' in live and "Esporta PDF" in live and "window.print()" in live
+    assert "@media print" in (d / "stile.css").read_text(encoding="utf-8")
     for pag in ("index.html", "modello.html", "pipeline.html"):
         assert 'href="live.html"' in (d / pag).read_text(encoding="utf-8")
     m = dati["modello"]

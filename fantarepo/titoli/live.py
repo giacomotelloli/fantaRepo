@@ -7,6 +7,7 @@ La pagina parla con /api/ (sul server nginx passa le richieste qui):
     POST   /api/schedine           una schedina nuova (JSON)
     DELETE /api/schedine/<id>      toglie una schedina caricata per sbaglio
     PUT    /api/impostazioni       il budget iniziale del conto vero
+    POST   /api/ottimizza          le puntate ottime con le quote del tuo bookmaker (ottimo.py)
 
 Le schedine stanno in titoli_vivo/<stagione>/live/schedine.json. L'esito di ogni giocata
 viene dai file esiti_gNN.csv che vivo.py scrive quando escono i voti (entrato, segna),
@@ -21,7 +22,10 @@ l'intestazione X-Pin. Dopo MAX_ERRORI_PIN PIN sbagliati in FINESTRA_PIN secondi 
 servizio li rifiuta tutti fino a quando la finestra si svuota: sei cifre non si indovinano
 provando.
 
-Solo libreria standard, niente pandas: il servizio è piccolo e parte in un attimo.
+Le puntate ottime partono dal listino della giornata da giocare che paper.py scrive nella
+pagina (listino.json) e dalle quote che hai letto sul bookmaker; il saldo è quello del conto
+vero. Si calcolano con ottimo.py, che usa pandas e scipy: si importa alla prima richiesta.
+Il resto è solo libreria standard: il servizio è piccolo e parte in un attimo.
 --sito serve anche i file della pagina, per provarla sul portatile senza nginx.
 """
 
@@ -53,6 +57,7 @@ MAX_CORPO = 64 * 1024
 BUDGET = 100.0                                   # come paper.BUDGET, finché non lo cambi dalla pagina
 TIPI = ("singole", "multipla")
 MAX_GIOCATE = 30
+MAX_QUOTE = 120                                  # giocatori con la quota in una richiesta di puntate ottime
 TZ = ZoneInfo("Europe/Rome")
 MAX_ERRORI_PIN = 10
 FINESTRA_PIN = 15 * 60                           # secondi
@@ -273,6 +278,51 @@ def imposta(stagione: str, dati) -> dict:
     return st["impostazioni"]
 
 
+def file_listino() -> Path:
+    return RADICE / "pagina" / "listino.json"           # scritto da paper.pagina a ogni giro
+
+
+def leggi_listino() -> dict | None:
+    try:
+        return json.loads(file_listino().read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def ottimizza(stagione: str, dati, ora: datetime | None = None) -> dict:
+    """Le puntate ottime sul saldo del conto vero con le quote {id, quota} lette sul bookmaker."""
+    if not isinstance(dati, dict):
+        raise Invalida("servono giornata e quote (oggetto JSON)")
+    giornata = _intero(dati.get("giornata"), "giornata", 1, 38)
+    quote = dati.get("quote")
+    if not isinstance(quote, list) or not quote:
+        raise Invalida("scrivi almeno una quota")
+    if len(quote) > MAX_QUOTE:
+        raise Invalida(f"al più {MAX_QUOTE} quote")
+    q = {}
+    for x in quote:
+        if not isinstance(x, dict):
+            raise Invalida("ogni quota è {id, quota}")
+        q[_intero(x.get("id"), "id del giocatore", 1, 10**9)] = _numero(x.get("quota"), "quota", 1.01, 1000)
+    lis = leggi_listino()
+    if not lis or not lis.get("giocatori"):
+        raise Invalida("non c'è il listino della giornata: si scrive quando la giornata è decisa")
+    if int(lis["giornata"]) != giornata:
+        raise Invalida(f"il listino è della {lis['giornata']}ª, non della {giornata}ª: ricarica la pagina")
+    st = stato_pagina(stagione)
+    saldo = st["conto"]["saldo"]
+    import pandas as pd                                  # qui: solo questa richiesta li usa
+    from fantarepo.titoli import ottimo
+    ts = pd.Timestamp(ora or datetime.now(timezone.utc))
+    out = ottimo.ottimizza(lis, q, saldo, ts.tz_localize("UTC") if ts.tzinfo is None else ts,
+                           seme=int(stagione[:4]))
+    out["in_gioco"] = round(sum(s["puntata_totale"] for s in st["schedine"]
+                                if s["stato"] != "regolata" and int(s["giornata"]) == giornata), 2)
+    _scrivi_log(f"puntate ottime per la {giornata}ª: {len(q)} quote, "
+                f"{sum(1 for r in out['puntate'] if r['puntata'] > 0)} puntate per {out['puntato']:.2f} €")
+    return out
+
+
 def _scrivi_log(msg: str) -> None:
     print(f"{datetime.now(TZ):%d/%m %H:%M} [live] {msg}", flush=True)
 
@@ -361,12 +411,15 @@ class Gestore(SimpleHTTPRequestHandler):
             self._errore(404, "non trovato")
 
     def do_POST(self):
-        if self._percorso() != "/api/schedine":
+        p = self._percorso()
+        if p not in ("/api/schedine", "/api/ottimizza"):
             return self._errore(404, "non trovato")
         if not self._autorizzato():
             return
 
         def fn():
+            if p == "/api/ottimizza":
+                return self._json(200, ottimizza(self.server.stagione, self._corpo()))
             sch = aggiungi(self.server.stagione, self._corpo())
             self._json(201, {"aggiunta": sch["id"], **stato_pagina(self.server.stagione)})
         self._esegui(fn)

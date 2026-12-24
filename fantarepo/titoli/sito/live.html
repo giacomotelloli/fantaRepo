@@ -20,9 +20,17 @@
 
   <section class="card" aria-labelledby="t-gioca" id="gioca">
     <header><div><h2 id="t-gioca">Gioca la schedina</h2>
-      <p class="nota">Quando inizia e quando finisce la giornata, e le giocate che il sistema consiglia con il risultato atteso.
-      Le cifre sono calcolate sul saldo del tuo conto vero, qui sotto.</p></div></header>
+      <p class="nota">Quando inizia e quando finisce la giornata, e le giocate della simulazione con il risultato atteso,
+      sul saldo del tuo conto vero. Sono decise con le quote del bookmaker simulato: per le quote vere usa la sezione qui sotto.</p></div></header>
     <div id="gioca-corpo" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="t-ottimo" id="ottimo">
+    <header><div><h2 id="t-ottimo">Le puntate ottime alle tue quote</h2>
+      <p class="nota">Scrivi le quote «segna nella partita» che vedi sul tuo bookmaker (Snai o un altro) per i giocatori che ti interessano:
+      il sistema rifà la decisione con quelle quote e il saldo del tuo conto. In alto i giocatori più vicini a convenire.</p></div></header>
+    <div id="ottimo-corpo"></div>
+    <div id="ottimo-esito" aria-live="polite"></div>
   </section>
 
   <section class="card" aria-labelledby="t-conto" id="conto-card">
@@ -69,9 +77,9 @@
   </section>
 
   <footer>
-    <p>Le giocate consigliate vengono dalla simulazione in paper: le quote che vedi lì sono quelle del bookmaker simulato.
-    Quella del tuo bookmaker sarà diversa: gioca solo se è almeno la quota minima indicata, sotto la quale per il modello
-    la puntata non conviene più.</p>
+    <p>Le giocate di «Gioca la schedina» vengono dalla simulazione in paper, con le quote del bookmaker simulato, che tiene un margine
+    del 3%. I bookmaker veri sul marcatore ne tengono molto di più: per questo la quota minima è calcolata sulle quote vere, togliendo
+    il margine tipico che si vede su quelle raccolte, e le puntate da fare davvero sono quelle calcolate alle tue quote.</p>
     <p>Le schedine stanno su domus (dati_server/titoli_vivo/&lt;stagione&gt;/live/schedine.json) e la pagina si vede solo dalla rete di casa.</p>
   </footer>
 </main>
@@ -172,11 +180,13 @@ function daGiocare() {
   return n > 38 ? null : { n, g: null, f: finestra(n) };
 }
 
-// Il primo giro di domus dalle ORA_DECISIONE del giorno della prima partita.
-function oraDecisione() {
-  const giri = String((D.modello && D.modello.orari && D.modello.orari.giri) || "").split(",").map(x => x.trim()).filter(Boolean).sort();
-  const soglia = String(D.ora_decisione ?? 8).padStart(2, "0") + ":00";
-  return giri.find(x => x >= soglia) || soglia;
+// Quando si decide una giornata: al primo giro dopo i voti di quella prima.
+function quandoSiDecide(n) {
+  const prima = D.giornate.find(g => g.giornata === n - 1);
+  if (prima && prima.regolata !== 1)
+    return prima.voti_dal ? [h("b", null, `appena escono i voti della ${nGiornata(n - 1)}`), `, da ${quando(prima.voti_dal)} circa.`]
+      : [h("b", null, `appena escono i voti della ${nGiornata(n - 1)}`), "."];
+  return [h("b", null, "al prossimo giro di domus"), " (i voti della giornata prima ci sono già)."];
 }
 
 const saldoVero = () => L ? L.conto.saldo : null;
@@ -191,7 +201,13 @@ function cifra(p) {
 
 // Sotto questa quota il vantaggio prudente non supera più la soglia: per il modello non si gioca.
 const eMin = () => (D.modello && D.modello.kelly && D.modello.kelly.e_min) || 0;
-const quotaMinima = p => p.vantaggio_prudente == null ? 1 / p.p_comb : (1 + eMin()) * p.quota / (1 + p.vantaggio_prudente);
+const quotaMinimaSim = p => p.vantaggio_prudente == null ? 1 / p.p_comb : (1 + eMin()) * p.quota / (1 + p.vantaggio_prudente);
+// Il listino della giornata ha la quota minima alle quote vere, con il margine dei bookmaker veri: vale quella.
+const giocLI = (n, id) => LI && LI.giornata === n ? (LI.giocatori || []).find(g => g.id === id) : null;
+function quotaMinima(p, n = p.giornata) {
+  const g = giocLI(n, p.id);
+  return g ? g.quota_minima : quotaMinimaSim(p);
+}
 
 // Probabilità di chiudere in attivo, con le giocate indipendenti: ognuna annullata, vinta o persa.
 function pInAttivo(pp) {
@@ -222,8 +238,7 @@ function righeQuando(x) {
   if (x.g) {
     voce("Giocate", `decise ${quando(x.g.decisa)} con il saldo della simulazione di ${eur.format(x.g.saldo_prima)}.`);
   } else {
-    voce("Giocate", h("b", null, `${giorno(f.prima)} dalle ${oraDecisione()} circa`),
-      ": il sistema le decide la mattina della prima partita, appena football-data ha gli orari.");
+    voce("Giocate", "il sistema le decide ", ...quandoSiDecide(x.n));
   }
   return dl;
 }
@@ -245,7 +260,8 @@ function giocataConsigliata(p, n) {
       iniziata ? h("span", { class: "badge" }, "iniziata: non più giocabile") : null),
     h("div", { class: "sch-evento" }, h("span", null, "Segna nella partita"),
       h("span", { class: "sch-quota", title: "quota del bookmaker simulato" }, num(p.quota))),
-    h("div", { class: "sch-min" }, "Gioca se la quota è almeno ", h("b", null, num(qmin))),
+    h("div", { class: "sch-min" }, qmin == null ? "Sul tuo bookmaker non conviene a nessuna quota"
+      : ["Sul tuo bookmaker gioca se la quota è almeno ", h("b", null, num(qmin))]),
     h("div", { class: "sch-soldi" },
       h("span", null, "Puntata ", h("b", null, s > 0 ? eur.format(s) : "sotto la minima")),
       s > 0 ? h("span", null, "se segna incassi ", h("b", null, eur.format(s * p.quota))) : null),
@@ -308,6 +324,165 @@ function gioca() {
   box.replaceChildren(...parti);
 }
 
+// ------------------------------------------------------------------ le puntate ottime alle tue quote
+// listino.json: i titolari della giornata decisa da giocare, con la quota minima alle quote vere.
+// Le quote che scrivi restano in questo dispositivo, per giornata; i conti li fa il servizio.
+let LI = null, firmaLI = "", esitoOttimo = null, tuttiLI = false;
+const PRIMI_LISTINO = 15;
+const chiaveQuote = n => `titoli-live-quote-g${n}`;
+const quoteMie = n => { try { return JSON.parse(localStorage.getItem(chiaveQuote(n)) || "{}"); } catch (e) { return {}; } };
+const salvaQuoteMie = (n, q) => { try { localStorage.setItem(chiaveQuote(n), JSON.stringify(q)); } catch (e) { /* niente */ } };
+const iniziato = t => t != null && new Date(t).getTime() <= Date.now();
+
+// Prima chi è più vicino a convenire: quota vista sul bookmaker USA rispetto alla minima; poi per probabilità di segnare.
+function ordinaLI(gg) {
+  const r = g => g.quota_minima == null ? -2 : g.quota_vera ? g.quota_vera / g.quota_minima : -1;
+  return [...gg].sort((a, b) => r(b) - r(a) || b.p * b.p_gioca - a.p * a.p_gioca);
+}
+
+function quoteValide(n) {
+  const m = quoteMie(n), out = {};
+  for (const g of (LI && LI.giornata === n ? LI.giocatori : [])) {
+    const q = leggiNum(m[g.id]);
+    if (q > 1 && !iniziato(g.calcio_inizio)) out[g.id] = q;
+  }
+  return out;
+}
+
+function rigaLI(g, n, mie, aggiorna) {
+  const via = iniziato(g.calcio_inizio);
+  const stato = h("span", { class: "q-stato" });
+  const inp = h("input", { type: "text", inputmode: "decimal", placeholder: "quota", autocomplete: "off", value: mie[g.id] || null,
+    disabled: via, "aria-label": `Quota di ${g.nome} sul tuo bookmaker` });
+  const segna = () => {
+    const q = leggiNum(inp.value), ok = q > 1 && g.quota_minima != null && q >= g.quota_minima;
+    stato.textContent = !(q > 1) ? "" : ok ? "sopra la minima" : "sotto la minima";
+    stato.className = "q-stato " + (ok ? "su" : "");
+  };
+  inp.addEventListener("input", () => {
+    const m = quoteMie(n);
+    if (inp.value.trim()) m[g.id] = inp.value.trim(); else delete m[g.id];
+    salvaQuoteMie(n, m);
+    segna(); aggiorna();
+  });
+  segna();
+  return h("tr", { class: via ? "spenta" : null },
+    h("td", null, h("b", null, g.nome), h("span", { class: "sotto-l" }, `${g.ruolo} · ${g.squadra}`)),
+    h("td", null, partita(g), h("span", { class: "sotto-l" }, via ? "iniziata" : quando(g.calcio_inizio))),
+    h("td", { class: "num", "data-l": "segna " }, pct.format(g.p), h("span", { class: "sotto-l" }, g.p_gioca < 0.995 ? `in campo al ${pct.format(g.p_gioca)}` : "se gioca")),
+    h("td", { class: "num", "data-l": "minima " }, g.quota_minima != null ? h("b", null, num(g.quota_minima)) : "mai"),
+    h("td", { class: "num", "data-l": "USA " }, g.quota_vera ? num(g.quota_vera) : "–"),
+    h("td", { class: "c-quota" }, inp, stato));
+}
+
+function listino() {
+  const box = $("#ottimo-corpo"), x = D && daGiocare();
+  const n = x ? x.n : null, ok = LI && LI.giornata === n && (LI.giocatori || []).length;
+  const iniziate = ok ? LI.giocatori.filter(g => iniziato(g.calcio_inizio)).length : 0;
+  const firma = JSON.stringify([n, ok && LI.giocatori.length, ok && LI.demargine, iniziate, tuttiLI, !!L, servePin]);
+  if (firma === firmaLI) return;                     // non si ridisegna mentre scrivi
+  firmaLI = firma;
+  if (!ok) {
+    box.replaceChildren(h("p", { class: "vuoto" }, !x ? "La stagione è finita."
+      : !x.g ? `Il listino della ${nGiornata(n)} arriva quando il sistema decide la giornata.`
+      : `Il listino della ${nGiornata(n)} non c'è: la giornata è stata decisa prima che il sistema lo preparasse.`));
+    return;
+  }
+  const mie = quoteMie(n), gg = ordinaLI(LI.giocatori);
+  const mostrati = tuttiLI ? gg : gg.filter((g, i) => i < PRIMI_LISTINO || mie[g.id]);
+  const conta = h("span", { class: "riepilogo" });
+  const bottone = h("button", { type: "button", class: "bottone primario", onclick: () => calcolaOttimo(n) }, "Calcola le puntate ottime");
+  const aggiorna = () => {
+    const k = Object.keys(quoteValide(n)).length;
+    conta.textContent = !L ? (servePin ? "serve il PIN, in «Il tuo conto»" : "il servizio delle schedine non risponde")
+      : k ? `${k} ${k === 1 ? "quota scritta" : "quote scritte"}` : "scrivi almeno una quota";
+    bottone.disabled = !k || !L;
+  };
+  const dm = LI.demargine || {};
+  const tabella = h("div", { class: "scorre" }, h("table", { class: "listino" },
+    h("thead", null, h("tr", null, h("th", null, "Giocatore"), h("th", null, "Partita"), h("th", { class: "num" }, "Segna"),
+      h("th", { class: "num", title: "Sotto questa quota vera il vantaggio prudente non c'è: non conviene" }, "Quota minima"),
+      h("th", { class: "num", title: "L'ultima quota vista su BetRivers (The Odds API), per riferimento" }, "Bookmaker USA"),
+      h("th", null, "La tua quota"))),
+    h("tbody", null, mostrati.map(g => rigaLI(g, n, mie, aggiorna)))));
+  const altri = gg.length - mostrati.length;
+  box.replaceChildren(
+    h("p", { class: "nota listino-nota" }, `${nGiornata(n)} · ${gg.length} titolari delle partite non iniziate. ` +
+      (dm.n ? `La quota minima toglie il margine dei bookmaker veri stimato su ${dm.n} quote di BetRivers: ` +
+        `per gli stessi giocatori pagano come una probabilità media del ${pct.format(dm.implicita_vera)}, il simulato del ${pct.format(dm.implicita_simulata)}.`
+        : "La quota minima toglie il margine tipico dei bookmaker veri (stima iniziale, sulla 17ª).")),
+    tabella,
+    h("div", { class: "modulo-piede listino-piede" },
+      altri > 0 || tuttiLI ? h("button", { type: "button", class: "link", onclick: () => { tuttiLI = !tuttiLI; listino(); } },
+        tuttiLI ? `Mostra solo i primi ${PRIMI_LISTINO}` : `Mostra tutti i ${gg.length} titolari`) : h("span"),
+      h("div", { class: "sch-azioni" }, conta, bottone)));
+  aggiorna();
+}
+
+async function calcolaOttimo(n) {
+  const quote = Object.entries(quoteValide(n)).map(([id, quota]) => ({ id: Number(id), quota }));
+  if (!quote.length) return;
+  esitoOttimo = { attesa: true, giornata: n };
+  disegnaEsito();
+  try { esitoOttimo = await api("POST", "ottimizza", { giornata: n, quote }); }
+  catch (e) { esitoOttimo = { errore: e.message, giornata: n }; }
+  disegnaEsito();
+  $("#ottimo-esito").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function rigaOttima(p) {
+  return h("div", { class: "sch-riga" },
+    h("div", { class: "sch-gioc" }, h("b", null, p.nome), h("span", { class: "ruolo" }, p.squadra)),
+    h("div", { class: "sch-partita" }, `${partita(p)} · ${quando(p.calcio_inizio)}`),
+    h("div", { class: "sch-evento" }, h("span", null, "Segna nella partita"), h("span", { class: "sch-quota", title: "la tua quota" }, num(p.quota))),
+    h("div", { class: "sch-soldi" }, h("span", null, "Puntata ", h("b", null, eur.format(p.puntata))),
+      h("span", null, "se segna incassi ", h("b", null, eur.format(p.puntata * p.quota)))),
+    h("p", { class: "sch-info" }, `Segna con probabilità ${pct.format(p.p_comb)} (modello ${pct.format(p.p)}, mercato ${pct.format(p.p_mercato)})` +
+      (p.p_gioca < 0.995 ? `, se gioca (in campo al ${pct.format(p.p_gioca)})` : "") +
+      ` · rende in media ${pctS.format(p.vantaggio)}, con la stima prudente ${pctS.format(p.vantaggio_prudente)}` +
+      ` · utile atteso ${eurS.format(p.utile_atteso)}`));
+}
+
+function disegnaEsito() {
+  const box = $("#ottimo-esito"), r = esitoOttimo, x = D && daGiocare();
+  if (!r || !x || r.giornata !== x.n) { box.replaceChildren(); return; }
+  if (r.attesa) { box.replaceChildren(h("p", { class: "nota esito-ottimo" }, "Calcolo gli scenari della giornata…")); return; }
+  if (r.errore) { box.replaceChildren(h("p", { class: "messaggio errore esito-ottimo" }, "Non calcolate: " + r.errore)); return; }
+  const si = r.puntate.filter(p => p.puntata > 0), poco = r.puntate.filter(p => !(p.puntata > 0));
+  const nomi = pp => pp.map(p => `${p.nome} a ${num(p.quota)}`).join(", ");
+  const parti = [h("h4", { class: "str-tit" }, si.length
+    ? `Sul tuo saldo di ${eur.format(r.saldo)}: ${si.length} ${si.length === 1 ? "giocata" : "giocate"} per ${eur.format(r.puntato)}`
+    : `Sul tuo saldo di ${eur.format(r.saldo)}: nessuna giocata`)];
+  if (r.in_gioco > 0) parti.push(h("p", { class: "nota" }, `Hai già ${eur.format(r.in_gioco)} in gioco su questa giornata: le cifre qui non ne tengono conto.`));
+  if (si.length) {
+    const vive = si.map(p => ({ ...p, s: p.puntata }));
+    const riga = (a, b, cls) => [h("span", null, a), h("b", { class: cls || null }, b)];
+    parti.push(h("div", { class: "gioca-corpo" },
+      h("div", { class: "schedina" }, h("div", { class: "sch-testa" },
+        h("div", null, h("div", { class: "sch-tit" }, `Da giocare alle tue quote · ${nGiornata(r.giornata)}`),
+          h("div", { class: "sch-sub" }, "Kelly vincolato sugli scenari della giornata, come la simulazione")),
+        h("div", { class: "sch-n" }, si.length === 1 ? "1 giocata" : `${si.length} giocate`)), ...si.map(rigaOttima)),
+      h("div", { class: "risultato" }, h("h4", { class: "str-tit" }, "Il risultato atteso"),
+        h("div", { class: "sch-piede riquadro" },
+          ...riga("Da puntare", eur.format(r.puntato)),
+          ...riga("Utile atteso", eurS.format(r.utile_atteso), segnoCls(r.utile_atteso)),
+          ...riga("Giocate vinte attese", num(si.reduce((a, p) => a + p.p_gioca * p.p_comb, 0), 1)),
+          ...riga("Se non segna nessuno", eurS.format(-r.puntato), "giu"),
+          ...riga("Probabilità di chiudere in attivo", `circa ${pct.format(pInAttivo(vive))}`)),
+        L ? h("div", { class: "sch-azioni" }, h("button", { type: "button", class: "bottone",
+          onclick: () => inSchedina(si.map(p => ({ ...p, s: p.puntata, quotaMia: p.quota })), r.giornata) }, "Metti tutte in schedina")) : null)));
+  } else {
+    parti.push(h("p", { class: "nota" }, "A queste quote il modello non vede un vantaggio abbastanza sicuro: meglio non giocare."));
+  }
+  if (poco.length) parti.push(h("p", { class: "nota" }, `Convengono di poco, ma Kelly le lascia sotto la puntata minima di ${eur.format(D.puntata_minima)}: ${nomi(poco)}.`));
+  if (r.scartate.length) parti.push(h("p", { class: "nota" }, `Sotto la quota minima, non convengono: ${nomi(r.scartate)}.`));
+  if (r.iniziate.length) parti.push(h("p", { class: "nota" }, `${r.iniziate.length} con la partita già iniziata, lasciate fuori.`));
+  parti.push(h("p", { class: "nota" }, "Il combinatore modello-mercato è calibrato su quote simulate; la tua quota si corregge prima per il margine " +
+    "tipico dei bookmaker veri. Se il tuo bookmaker tiene un margine diverso la correzione sbaglia un po': le cifre sono un'indicazione, " +
+    "da verificare con le giornate giocate."));
+  box.replaceChildren(h("div", { class: "esito-ottimo" }, ...parti));
+}
+
 // ------------------------------------------------------------------ il conto
 function conto() {
   const box = $("#conto");
@@ -349,10 +524,11 @@ function esito(st, senza) {
 function resaModello(n, g) {
   const c = candidato(n, g.id);
   if (!c) return null;
-  const e = c.p_comb * g.quota - 1, qmin = quotaMinima(c);
-  return h("p", { class: "sch-info" + (g.quota < qmin ? " attenzione" : "") },
+  const e = c.p_comb * g.quota - 1, qmin = quotaMinima(c), sotto = qmin == null || g.quota < qmin;
+  return h("p", { class: "sch-info" + (sotto ? " attenzione" : "") },
     `Per il modello: segna al ${pct.format(c.p_comb)}, a questa quota rende in media ${pctS.format(e)}` +
-    (g.quota < qmin ? `, ma è sotto la quota minima ${num(qmin)}: con la stima prudente non conveniva.` : "."));
+    (!sotto ? "." : qmin == null ? ", ma alle quote vere non conviene a nessuna quota."
+      : `, ma è sotto la quota minima ${num(qmin)}: con la stima prudente non conveniva.`));
 }
 
 function schedinaMia(s) {
@@ -414,14 +590,22 @@ function aiuto(r) {
   r.aiuto.className = "aiuto";
   if (!r.gioc.value.trim()) { r.aiuto.textContent = ""; return; }
   if (!g) { r.aiuto.textContent = "Scegli il giocatore dall'elenco che compare mentre scrivi."; return; }
-  const c = candidato(n, g.id);
-  if (!c) { r.aiuto.textContent = `${g.ruolo} · ${g.squadra}. Non è fra i candidati del modello per la ${nGiornata(n)}.`; return; }
-  const qmin = quotaMinima(c);
-  if (q == null || q <= 1) { r.aiuto.textContent = `Per il modello segna al ${pct.format(c.p_comb)}: giocalo con quota almeno ${num(qmin)}.`; return; }
+  const c = candidato(n, g.id), l = giocLI(n, g.id);
+  if (!c && l) {
+    r.aiuto.textContent = `${g.ruolo} · ${g.squadra}. Per il modello segna al ${pct.format(l.p)} se gioca: ` +
+      (l.quota_minima == null ? "non conviene a nessuna quota." : `conviene da quota ${num(l.quota_minima)}` +
+        (q > 1 && q < l.quota_minima ? ", questa è sotto." : "."));
+    if (q > 1 && (l.quota_minima == null || q < l.quota_minima)) r.aiuto.className = "aiuto attenzione";
+    return;
+  }
+  if (!c) { r.aiuto.textContent = `${g.ruolo} · ${g.squadra}. Non è fra i titolari del listino della ${nGiornata(n)}.`; return; }
+  const qmin = quotaMinima(c, n), sotto = q != null && (qmin == null || q < qmin);
+  if (q == null || q <= 1) { r.aiuto.textContent = `Per il modello segna al ${pct.format(c.p_comb)}: ` +
+    (qmin == null ? "alle quote vere non conviene a nessuna quota." : `giocalo con quota almeno ${num(qmin)}.`); return; }
   const e = c.p_comb * q - 1;
   r.aiuto.textContent = `Per il modello segna al ${pct.format(c.p_comb)}: a ${num(q)} rende in media ${pctS.format(e)}` +
-    (q < qmin ? `, ma è sotto la quota minima ${num(qmin)}: con la stima prudente non conviene.` : ".");
-  if (q < qmin) r.aiuto.className = "aiuto attenzione";
+    (sotto ? (qmin == null ? ", ma alle quote vere non conviene a nessuna quota." : `, ma è sotto la quota minima ${num(qmin)}: con la stima prudente non conviene.`) : ".");
+  if (sotto) r.aiuto.className = "aiuto attenzione";
 }
 
 function riepilogo() {
@@ -480,7 +664,8 @@ function inSchedina(pp, n) {
   let prima = null;
   for (const p of pp) {
     if (righeF.some(r => perEtichetta.get(r.gioc.value.trim())?.id === p.id)) continue;
-    const r = nuovaRiga({ etichetta: perId.get(p.id) || p.nome, puntata: p.s ?? cifra(p) });
+    const r = nuovaRiga({ etichetta: perId.get(p.id) || p.nome, puntata: p.s ?? cifra(p),
+      quota: p.quotaMia != null ? num(p.quotaMia) : null });
     prima = prima || r;
   }
   if (righeF.length > 1 && !righeF[0].gioc.value.trim()) togliRiga(righeF[0]);
@@ -488,7 +673,8 @@ function inSchedina(pp, n) {
   riepilogo();
   $("#carica").scrollIntoView({ behavior: "smooth", block: "start" });
   if (prima) setTimeout(() => prima.quota.focus({ preventScroll: true }), 400);
-  messaggio("Scrivi la quota del tuo bookmaker per ogni giocata, poi salva.", "");
+  messaggio(pp.every(p => p.quotaMia != null) ? "Controlla quote e puntate, poi salva."
+    : "Scrivi la quota del tuo bookmaker per ogni giocata, poi salva.", "");
 }
 
 function messaggio(t, cls) { const m = $("#f-messaggio"); m.textContent = t; m.className = "messaggio " + (cls || ""); }
@@ -529,13 +715,14 @@ async function salva(ev) {
 }
 
 // ------------------------------------------------------------------ insieme
-function disegnaVivo() { gioca(); conto(); elenco(); $("#f-salva").disabled = !L; }
+function disegnaVivo() { gioca(); listino(); disegnaEsito(); conto(); elenco(); $("#f-salva").disabled = !L; }
 
 async function carica() {
-  const [d, l, g] = await Promise.allSettled([
+  const [d, l, g, li] = await Promise.allSettled([
     fetch("dati.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()),
     api("GET", "live"),
-    G.length ? Promise.resolve(null) : fetch("giocatori.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json())]);
+    G.length ? Promise.resolve(null) : fetch("giocatori.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()),
+    fetch("listino.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null)]);
   if (d.status !== "fulfilled") { $("#stato").textContent = "Dati non disponibili: " + d.reason.message; return; }
   D = d.value;
   L = l.status === "fulfilled" ? l.value : null;
@@ -545,6 +732,7 @@ async function carica() {
   // un PIN sbagliato non si riprova a ogni aggiornamento: conterebbe come un altro tentativo
   if (servePin && l.reason.stato === 401) salvaPin("");
   if (g.status === "fulfilled" && g.value) giocatori(g.value);
+  LI = li.status === "fulfilled" ? li.value : null;
   $("#stagione").textContent = D.stagione;
   $("#aggiornata").textContent = `Aggiornata ${quando(D.aggiornata)}`;
   $("#stato").textContent = D.stato || "";

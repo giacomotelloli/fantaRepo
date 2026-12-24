@@ -98,7 +98,7 @@ function moduli() {
               ["le prossime partite con gli orari", null], ["il calendario della stagione di fantacalcio.it", null]],
       fa: ["Raccoglie i risultati di tutte le partite giocate.",
            "Il calendario dice a quale giornata appartiene ogni partita e chi gioca in casa.",
-           "Gli orari dicono quando si decide (la mattina della prima partita), quali partite sono già iniziate e quando cercare i voti."],
+           "Gli orari dicono quali partite sono già iniziate quando si decide e quando cercare i voti; finché football-data non li ha, valgono quelli del bookmaker."],
       calibra: ["Niente da tarare: sono dati. Se football-data non risponde, il giro va avanti con i dati del giro prima."],
       esce: [["partite e gol fino a ieri", "dixon"], ["gli orari: partite già iniziate", "selezione"],
              ["gli orari: quando si decide", "schedina"], ["gli orari: quando cercare i voti", "regolamento"]],
@@ -385,7 +385,7 @@ function moduli() {
     },
     schedina: {
       titolo: "Schedina", sub: "le puntate", fase: 4, col: 2,
-      quando: `una volta per giornata, al primo giro di domus dopo le ${D.ora_decisione} del giorno della prima partita`,
+      quando: "una volta per giornata, al primo giro di domus dopo i voti della giornata prima",
       sintesi: "Le frazioni diventano euro: è la schedina che trovi nella pagina del portafoglio.",
       entra: [["frazioni f", "kelly"], ["il saldo", "conto"], ["gli orari: quando si decide", "risultati"]],
       fa: ["Puntata = frazione × saldo, arrotondata al centesimo.",

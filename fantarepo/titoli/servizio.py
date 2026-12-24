@@ -9,8 +9,7 @@ pianificatore:
 2. python -m fantarepo.titoli.paper esegui --log        regolamento, puntate, pagina
 3. python -m fantarepo.titoli.quote_vere giro --log     foto delle quote vere (se c'è la chiave)
 Con TITOLI_VOTI=0 il ciclo non cerca i voti: arrivano dal portatile.
-Il primo giro del mattino (dopo paper.ORA_DECISIONE) decide le puntate della giornata
-il giorno della sua prima partita.
+Il primo giro dopo i voti di una giornata la regola e decide le puntate della prossima.
 Con THE_ODDS_API_KEY nell'ambiente si sveglia anche ANTICIPO_FISCHIO prima di ogni calcio
 d'inizio (letto da FISCHI, che scrive quote_vere giro) per la foto di chiusura.
 """

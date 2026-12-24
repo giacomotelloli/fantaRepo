@@ -152,3 +152,59 @@ def test_giocatori_per_il_modulo(monkeypatch):
         {"id": [7, 3], "name": ["Dovbyk", "Lautaro"], "team": ["Roma", "Inter"], "role": ["A", "A"]}))
     assert paper.giocatori("2026-27") == [{"id": 3, "nome": "Lautaro", "squadra": "Inter", "ruolo": "A"},
                                           {"id": 7, "nome": "Dovbyk", "squadra": "Roma", "ruolo": "A"}]
+
+
+def test_inizi_per_decidere_con_gli_orari_del_bookmaker(tmp_path, monkeypatch):
+    monkeypatch.setattr(paper.vivo, "RADICE", tmp_path)
+    cal = pd.DataFrame({"matchday": [17, 17], "team1": ["Cagliari", "Como"], "team2": ["Genoa", "Lecce"]})
+    monkeypatch.setattr(paper, "load_calendar", lambda f: cal)
+    monkeypatch.setattr(paper.vivo, "orari", lambda s: pd.DataFrame(
+        {"home": ["Como"], "away": ["Lecce"], "kickoff": pd.to_datetime(["2027-01-03T14:00:00Z"], utc=True)}))
+    (tmp_path / "fischi.json").write_text(json.dumps({"fischi": [], "partite": [
+        {"giornata": 17, "casa": "Cagliari", "trasferta": "Genoa", "inizio": "2027-01-02T11:30:00+00:00"},
+        {"giornata": 17, "casa": "Como", "trasferta": "Lecce", "inizio": "2027-01-03T20:00:00+00:00"}]}))
+    assert paper.inizi("2026-27", 17).isna().sum() == 2                 # senza bookmaker: solo football-data
+    ko = paper.inizi("2026-27", 17, bookmaker=True)
+    assert ko["Genoa"] == pd.Timestamp("2027-01-02T11:30:00Z")
+    assert ko["Lecce"] == pd.Timestamp("2027-01-03T14:00:00Z")           # football-data vince sul bookmaker
+
+
+def test_listino_della_giornata_da_giocare_con_le_quote_vere(tmp_path, monkeypatch):
+    from fantarepo.titoli import ottimo, quote_vere
+    monkeypatch.setattr(paper.vivo, "RADICE", tmp_path)
+    monkeypatch.setattr(quote_vere.vivo, "RADICE", tmp_path)
+    s = "2026-27"
+    assert paper.listino_pagina(s) == {"giornata": None, "giocatori": []}
+    comb = {"k0": 0.0, "k1": 1.0, "w": 0.8, "cov": [[0.004, 0.001], [0.001, 0.002]]}
+    rng = np.random.default_rng(2)
+    gioc = [{"id": i, "nome": f"G{i}", "ruolo": "A", "squadra": "Inter", "avversaria": "Roma", "casa": True,
+             "calcio_inizio": "2027-01-02T14:00:00+00:00", "mu": 1.6, "mu_opp": 1.1, "p": 0.3, "p_lo": 0.27,
+             "p_gioca": 1.0, "quota_simulata": float(o)} for i, o in enumerate(np.exp(rng.uniform(0.3, 3, 150)), 1)]
+    paper._scrivi_listino(s, {"giornata": 17, "combinatore": comb, "giocatori": gioc})
+    paper._scrivi(s, "giornate", pd.DataFrame([{"giornata": 17, "modo": paper.DAL_VIVO, "regolata": 0}]))
+    # quote vere: la foto più recente vale, mediana fra i bookmaker; una senza giornata la prende dalla partita
+    x = np.log(1 / np.array([g["quota_simulata"] for g in gioc]) / (1 - 1 / np.array([g["quota_simulata"] for g in gioc])))
+    vere = 1 / (1 + np.exp(-(0.3 + 0.75 * x)))
+    righe = [{"id": g["id"], "quota": round(1 / v, 3), "presa": "2026-12-28T10:00:00+00:00", "giornata": 17,
+              "casa": "Inter", "trasferta": "Roma", "bookmaker": "betrivers", "fuori_squadra": False}
+             for g, v in zip(gioc, vere)]
+    righe += [{**righe[0], "quota": 50.0, "presa": "2026-12-20T10:00:00+00:00"},      # vecchia: non conta
+              {**righe[1], "quota": 99.0, "fuori_squadra": True},                     # abbinamento dubbio
+              {**righe[2], "giornata": None, "presa": "2026-12-29T10:00:00+00:00", "quota": 2.5}]
+    f = quote_vere.cartella(s) / "theoddsapi.csv"
+    f.parent.mkdir(parents=True)
+    pd.DataFrame(righe).to_csv(f, index=False)
+    monkeypatch.setattr(quote_vere, "calendario", lambda st: pd.DataFrame(
+        {"matchday": [17], "team1": ["Inter"], "team2": ["Roma"]}))
+    lis = paper.listino_pagina(s)
+    assert lis["giornata"] == 17 and len(lis["giocatori"]) == 150
+    dm = lis["demargine"]
+    assert dm["n"] == 150 and dm["a"] == pytest.approx(0.3, abs=0.05) and dm["b"] == pytest.approx(0.75, abs=0.05)
+    per_id = {g["id"]: g for g in lis["giocatori"]}
+    assert per_id[1]["quota_vera"] == pytest.approx(righe[0]["quota"]) and per_id[3]["quota_vera"] == 2.5
+    assert per_id[2]["quota_vera"] == pytest.approx(righe[1]["quota"])
+    assert all(g["quota_minima"] is None or g["quota_minima"] > 1 for g in lis["giocatori"])
+    # la pagina lo scrive accanto a dati.json
+    d = paper.pagina(s)
+    assert json.loads((d / "listino.json").read_text(encoding="utf-8"))["giornata"] == 17
+    assert ottimo.leggi_listino(paper.file_listino(s, 17))["giornata"] == 17

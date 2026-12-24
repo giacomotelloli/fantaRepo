@@ -200,3 +200,25 @@ def test_con_il_pin_ogni_chiamata_lo_vuole(tmp_path, monkeypatch):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_puntate_ottime_dal_listino_e_dal_saldo_vero(servizio):
+    from tests.test_titoli_ottimo import LISTINO
+    base, radice = servizio
+    corpo = {"giornata": 17, "quote": [{"id": 1, "quota": "3,0"}, {"id": 3, "quota": 6}, {"id": 2, "quota": 1.5}]}
+    st, js = chiama(base + "/api/ottimizza", "POST", corpo)
+    assert st == 400 and "listino" in js["errore"]                  # la giornata non è ancora decisa
+    (radice / "pagina").mkdir()
+    (radice / "pagina" / "listino.json").write_text(json.dumps(LISTINO), encoding="utf-8")
+    chiama(base + "/api/impostazioni", "PUT", {"budget_iniziale": 200})
+    chiama(base + "/api/schedine", "POST", SINGOLE)
+    st, js = chiama(base + "/api/ottimizza", "POST", corpo)
+    assert st == 200 and js["saldo"] == 200.0 and js["in_gioco"] == 4.5
+    assert {p["id"] for p in js["puntate"]} == {1, 3} and js["puntato"] > 0
+    assert [s["id"] for s in js["scartate"]] == [2]
+    st, js = chiama(base + "/api/ottimizza", "POST", {**corpo, "giornata": 18})
+    assert st == 400 and "17ª" in js["errore"]
+    for male in ({"giornata": 17, "quote": []}, {"giornata": 17, "quote": [{"id": 1, "quota": 1}]},
+                 {"giornata": 17, "quote": [{"id": 1}]}, {"giornata": 17, "quote": [5]},
+                 {"giornata": 17, "quote": [{"id": 1, "quota": 2}] * (live.MAX_QUOTE + 1)}):
+        assert chiama(base + "/api/ottimizza", "POST", male)[0] == 400

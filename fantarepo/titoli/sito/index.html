@@ -151,7 +151,8 @@ function testata() {
   $("#aggiornata").textContent = "Aggiornata " + quando(D.aggiornata);
   $("#stato").textContent = D.stato || "";
   const k = D.kelly;
-  $("#metodo").textContent = `Ogni giornata si decide dalle ${D.ora_decisione} del giorno della sua prima partita, con Kelly ` +
+  $("#metodo").textContent = `Ogni giornata si decide al primo giro di domus dopo i voti della giornata prima (da lì alla ` +
+    `sua prima partita non arrivano dati nuovi), con Kelly ` +
     `al ${pct.format(k.c)} su tutto il listone: al massimo ${pct.format(k.cap_giocatore)} del saldo su un giocatore, ` +
     `${pct.format(k.cap_squadra)} su una squadra, ${pct.format(k.cap_giornata)} su una giornata, puntata minima ` +
     `${eur.format(D.puntata_minima)}, solo su chi gioca con probabilità almeno ${pct.format(k.p_gioca_min)}. ` +

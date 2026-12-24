@@ -151,15 +151,15 @@ function passi() {
   const or = (D.modello || {}).orari || {}, giri = (or.giri || "").split(",").filter(Boolean);
   $("#giri").textContent = giri.length ? giri.join(", ") : "orari fissi";
   const P = [
-    ["A ogni giro", "Domus aggiorna risultati e orari da football-data. Se è ora, fa i passi qui sotto; se no, aspetta il giro dopo.", ["risultati"]],
-    [`La mattina della prima partita, dalle ${D.ora_decisione}`,
-      "Al primo giro dopo quell'ora (il primo è alle " + (giri[0] || "8:40") + ") si decide la giornata: gol attesi delle squadre, probabilità dei giocatori, quote, combinazione, candidati, scenari, Kelly. Esce la schedina, che non cambia più.",
+    ["A ogni giro", "Domus aggiorna risultati e orari da football-data (finché non li ha, valgono quelli del bookmaker). Se c'è qualcosa da fare, fa i passi qui sotto; se no, aspetta il giro dopo.", ["risultati"]],
+    ["Appena ci sono i voti della giornata prima",
+      "Al primo giro dopo i voti si decide la giornata: da lì alla prima partita non arrivano dati nuovi, quindi aspettare non cambierebbe niente. Gol attesi delle squadre, probabilità dei giocatori, quote, combinazione, candidati, scenari, Kelly: esce la schedina, che non cambia più. Le partite già iniziate restano fuori.",
       ["dixon", "previsore", "quote", "combinatore", "selezione", "scenari", "kelly", "schedina"]],
     ["Durante le partite", "Non si fa niente: le puntate sono decise. La pagina mostra quali partite sono finite.", []],
     [`${or.ore_voti || 14} ore dopo l'inizio dell'ultima partita`,
-      "Escono i voti di fantacalcio.it. Al primo giro dopo quell'ora domus li scarica, regola le puntate, aggiorna il saldo e la qualità delle previsioni.",
+      "Escono i voti di fantacalcio.it. Al primo giro dopo quell'ora domus li scarica, regola le puntate, aggiorna il saldo e la qualità delle previsioni, e nello stesso giro decide la giornata dopo.",
       ["voti", "regolamento", "conto"]],
-    ["Prima della giornata dopo", "Con i voti nuovi il previsore aggiorna il tasso di ogni giocatore e la probabilità che giochi. Il saldo nuovo fissa le puntate della prossima schedina.",
+    ["Per la giornata dopo", "Con i voti nuovi il previsore aggiorna il tasso di ogni giocatore e la probabilità che giochi. Il saldo nuovo fissa le puntate della prossima schedina.",
       ["previsore", "kelly"]],
     ["Una volta a stagione", "Prima della 1ª giornata: il listone e la priori, stimata sulla stagione prima.", ["listone", "priori"]],
   ];

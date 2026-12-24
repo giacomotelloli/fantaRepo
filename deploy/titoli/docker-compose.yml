@@ -42,7 +42,7 @@ services:
     user: "${TITOLI_UID:-1000}:${TITOLI_GID:-1000}"
     volumes:
       - ../../dati_server:/app/data
-    mem_limit: 128m
+    mem_limit: 384m                        # le puntate ottime importano pandas e scipy
 
   pagina:
     image: nginx:1.29-alpine

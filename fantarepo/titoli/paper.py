@@ -5,9 +5,10 @@
     python -m fantarepo.titoli.paper stato            saldo e giornate
     python -m fantarepo.titoli.paper pagina           rifà solo i dati della pagina
 
-Ogni giornata si decide una volta, la mattina del giorno della sua prima partita
-(dalle ORA_DECISIONE), con Kelly vincolato su tutto il listone come la politica
-kelly_listone del backtest:
+Ogni giornata si decide una volta, al primo giro dopo i voti della giornata prima: da lì
+alla sua prima partita non arrivano dati nuovi, quindi aspettare non cambierebbe niente.
+Si decide con Kelly vincolato su tutto il listone come la politica kelly_listone del
+backtest:
 - probabilità del modello dalla tabella del previsore, con i soli voti e risultati
   di prima della giornata (le stesse delle previsioni di vivo.py);
 - quote simulate dal mercato "lento" di mercato.py, l'unico dei tre che si può
@@ -16,7 +17,8 @@ kelly_listone del backtest:
   per partita, così ogni giro vede le stesse quote;
 - combinatore modello-mercato calibrato sulla stagione prima e sulle giornate già
   giocate, con le stesse quote simulate.
-Le partite già iniziate quando si decide restano fuori.
+Le partite già iniziate quando si decide restano fuori. Gli orari vengono da football-data
+o, finché non li ha, dal bookmaker (quote_vere giro); senza nessun orario si aspetta.
 
 Il portafoglio parte dalla 1ª giornata con BUDGET euro. Le giornate giocate prima che la
 simulazione girasse sul server sono "ricostruite": decise come la mattina della loro
@@ -39,8 +41,11 @@ File in data/titoli_vivo/<stagione>/paper/:
 - prec_<stagione>.csv   la tabella della stagione prima con le quote, per calibrare.
 - qualita.csv           la qualità delle previsioni delle giornate ricostruite; nella pagina
                         vale quella dal vivo (vivo.py) dove c'è.
-La pagina è in data/titoli_vivo/pagina/: index.html (da fantarepo/titoli/sito/) e
-dati.json, riscritto a ogni giro.
+- listino_gNN.json      i titolari della giornata decisa dal vivo, con il combinatore: con le
+                        quote di un bookmaker vero ottimo.py rifà la decisione (live.html).
+La pagina è in data/titoli_vivo/pagina/: index.html (da fantarepo/titoli/sito/), dati.json,
+giocatori.json e listino.json (il listino della giornata da giocare con la quota minima alle
+quote vere), riscritti a ogni giro.
 """
 
 from __future__ import annotations
@@ -60,12 +65,12 @@ import pandas as pd
 from fantarepo import config
 from fantarepo.datasets.calendar import load_calendar
 from fantarepo.models.dixon_coles import DCParams
-from fantarepo.titoli import dati, mercato, portafoglio, previsore, servizio, tasso, vivo
+from fantarepo.titoli import dati, mercato, ottimo, previsore, servizio, tasso, vivo
 from fantarepo.titoli.portafoglio import ParametriKelly
 
 BUDGET = 100.0
 PUNTATA_MINIMA = 1.0          # sotto un euro il bookmaker non accetta la puntata
-ORA_DECISIONE = 8             # dalle 8 del giorno della prima partita della giornata
+ORA_DECISIONE = 8             # le giornate ricostruite: decise dalle 8 del giorno della prima partita
 N_SCENARI = 2000
 SCENARIO = "lento"
 KP = ParametriKelly()
@@ -122,6 +127,14 @@ def _scrivi(stagione: str, nome: str, df: pd.DataFrame) -> None:
     _scrivi_file(cartella(stagione) / f"{nome}.csv", df.to_csv(index=False))
 
 
+def file_listino(stagione: str, giornata: int) -> Path:
+    return cartella(stagione) / f"listino_g{int(giornata):02d}.json"
+
+
+def _scrivi_listino(stagione: str, lis: dict) -> None:
+    _scrivi_file(file_listino(stagione, lis["giornata"]), json.dumps(lis, ensure_ascii=False))
+
+
 def _accoda(*tabelle: pd.DataFrame, colonne: list) -> pd.DataFrame:
     """Le tabelle una dopo l'altra. Le colonne ancora vuote (una giornata non regolata)
     restano oggetti: i tipi si rileggono comunque dal csv."""
@@ -169,12 +182,17 @@ def _tabella_prec(stagione: str, log: Callable = print) -> pd.DataFrame:
     return t
 
 
-def inizi(stagione: str, giornata: int) -> pd.Series:
-    """Calcio d'inizio (UTC) per squadra nella giornata; NaT se football-data non lo ha ancora."""
+def inizi(stagione: str, giornata: int, bookmaker: bool = False) -> pd.Series:
+    """Calcio d'inizio (UTC) per squadra nella giornata; NaT se football-data non lo ha ancora.
+    Con bookmaker, dove football-data non c'è vale l'orario delle quote (fischi.json)."""
     cal = load_calendar(dati.HISTORY_DIR / f"seriea_calendar_{dati._tag(stagione)}.xlsx")
     p = cal[cal["matchday"] == giornata].merge(vivo.orari(stagione), left_on=["team1", "team2"],
                                                right_on=["home", "away"], how="left")
     ko = pd.to_datetime(p["kickoff"], utc=True)
+    if bookmaker:
+        bk = _orari_bookmaker()
+        da_bk = pd.Series([bk.get((a, b)) for a, b in zip(p["team1"], p["team2"])], index=p.index, dtype=object)
+        ko = ko.fillna(pd.to_datetime(da_bk, utc=True))
     return pd.concat([pd.Series(ko.to_numpy(), index=p["team1"]),
                       pd.Series(ko.to_numpy(), index=p["team2"])])
 
@@ -204,8 +222,10 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
                     kickoff: pd.Series, seme: int) -> tuple:
     """Le puntate della giornata t con il saldo W. tab ha già la colonna o delle quote.
 
-    Ritorna (puntate, info, candidati). Come kelly_listone nel backtest, più la puntata
-    minima e l'esclusione delle partite iniziate prima di ora.
+    Ritorna (puntate, info, candidati, listino). Come kelly_listone nel backtest, più la
+    puntata minima e l'esclusione delle partite iniziate prima di ora. Il listino (i titolari
+    delle partite non iniziate, con il combinatore) serve a rifare la decisione con le quote
+    di un bookmaker vero (ottimo.py).
     """
     def giocate(d):
         d = d[d["o"].notna() & d["played"].astype(bool)]
@@ -227,17 +247,8 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
     cand = oggi[titolari & (oggi["e_lo"] > KP.e_min) & oggi["o"].between(KP.quota_min, KP.quota_max)]
     cand = cand.nlargest(KP.max_scommesse, "e_lo").reset_index(drop=True)
     cand["kelly_solo"] = KP.c * np.clip(cand["e"] / (cand["o"] - 1.0), 0.0, None)
-    cand["kelly"] = 0.0
-    cand["puntata"] = 0.0
-    if len(cand):
-        R = portafoglio.scenari(cand, N_SCENARI, np.random.default_rng([seme, 3, t]))
-        f = KP.c * portafoglio.kelly(R, np.full(len(cand), KP.cap_giocatore / KP.c),
-                                     cand["team"].to_numpy(), KP.cap_squadra / KP.c,
-                                     KP.cap_giornata / KP.c)
-        s = np.round(f * W, 2)
-        s[s < PUNTATA_MINIMA] = 0.0
-        cand["kelly"] = f
-        cand["puntata"] = s
+    cand["kelly"], cand["puntata"] = ottimo.kelly_giornata(cand, W, np.random.default_rng([seme, 3, t]), KP,
+                                                           N_SCENARI, PUNTATA_MINIMA)
     cand["atteso"] = cand["puntata"] * cand["p_play"] * cand["e"]
     candidati = pd.DataFrame({
         "giornata": t, "id": cand["id"].to_numpy(), "nome": cand["name"].to_numpy(),
@@ -258,7 +269,7 @@ def decidi_giornata(tab: pd.DataFrame, prec: pd.DataFrame, t: int, W: float, ora
             "puntato": round(float(puntate["puntata"].sum()), 2), "w_modello": round(comb.w, 3),
             "utile_atteso": round(float(sc["atteso"].sum()), 4),
             "vinte_attese": round(float((sc["p_play"] * sc["p_c"]).sum()), 4)}
-    return puntate, info, candidati
+    return puntate, info, candidati, ottimo.listino(oggi, comb, t, KP)
 
 
 def regola_puntate(punt: pd.DataFrame, entrato, segna) -> tuple:
@@ -304,22 +315,20 @@ def decidi(stagione: str, ora: pd.Timestamp | None = None, log: Callable = print
         if dal is None:
             return f"giornata {t} decisa, in attesa dei voti"
         return f"giornata {t} decisa, voti attesi dal {dal.tz_convert(vivo.TZ):%d/%m alle %H:%M}"
-    ko = inizi(stagione, t)
+    # si decide subito dopo i voti della giornata prima; gli orari servono solo a lasciare
+    # fuori le partite già iniziate, e senza nessun orario non si saprebbe quali sono
+    ko = inizi(stagione, t, bookmaker=True)
     if ko.isna().all():
-        msg = f"giornata {t}: orari non ancora su football-data, si decide più avanti"
+        msg = f"giornata {t}: orari non ancora noti né su football-data né dal bookmaker, si decide più avanti"
         log(f"[paper] {msg}")
         return msg
     primo = ko.min()
-    if ora < apertura(primo):
-        msg = (f"giornata {t}: prima partita il {primo.tz_convert(vivo.TZ):%d/%m alle %H:%M}, "
-               f"puntate decise dalle {apertura(primo).tz_convert(vivo.TZ):%H:%M} di quel giorno")
-        log(f"[paper] {msg}")
-        return msg
 
     tab = _tabella_con_quote(stagione, vivo.priori(stagione), vivo.contesto_giornata(stagione, t))
     W = saldo(gior)
-    puntate, info, cand = decidi_giornata(tab, _tabella_prec(stagione, log), t, W, ora, ko, int(stagione[:4]))
+    puntate, info, cand, lis = decidi_giornata(tab, _tabella_prec(stagione, log), t, W, ora, ko, int(stagione[:4]))
     riga = _riga(t, DAL_VIVO, ora, primo, W, info, None)
+    _scrivi_listino(stagione, lis)
     _scrivi(stagione, "candidati", _accoda(_leggi(stagione, "candidati", COL_CANDIDATI), cand,
                                            colonne=COL_CANDIDATI))
     _scrivi(stagione, "puntate", _accoda(_leggi(stagione, "puntate", COL_PUNTATE), puntate, colonne=COL_PUNTATE))
@@ -429,7 +438,7 @@ def ricostruisci(stagione: str, log: Callable = print) -> int:
             continue
         modo = DAL_VIVO if t in ore_vivo else RICOSTRUITA
         ora = ore_vivo.get(t, apertura(primo))
-        p, info, c = decidi_giornata(tab, prec, t, W, ora, ko, seme)
+        p, info, c, _ = decidi_giornata(tab, prec, t, W, ora, ko, seme)
         g = tab[tab["matchday"] == t].drop_duplicates("id").set_index("id")
         p, esito = regola_puntate(p, p["id"].map(g["played"]).fillna(False).astype(bool),
                                   p["id"].map(g["segna"]).fillna(False).astype(bool))
@@ -442,7 +451,8 @@ def ricostruisci(stagione: str, log: Callable = print) -> int:
     if t in ore_vivo and t <= dati.GIORNATE:
         tp = _tabella_con_quote(stagione, pr, vivo.contesto_giornata(stagione, t))
         ko = inizi(stagione, t)
-        p, info, c = decidi_giornata(tp, prec, t, W, ore_vivo[t], ko, seme)
+        p, info, c, lis = decidi_giornata(tp, prec, t, W, ore_vivo[t], ko, seme)
+        _scrivi_listino(stagione, lis)
         righe.append(_riga(t, DAL_VIVO, ore_vivo[t], ko.min(), W, info, None))
         tutte.append(p)
         cands.append(c)
@@ -516,6 +526,74 @@ def _giornate_pagina(stagione: str) -> tuple:
     return righe, partite
 
 
+def quote_vere_giornate(stagione: str) -> pd.DataFrame:
+    """Le quote vere raccolte (The Odds API), una riga per foto, bookmaker e giocatore abbinato:
+    giornata, id, presa, quota. Le foto di prima della colonna giornata la prendono dalla partita."""
+    from fantarepo.titoli import quote_vere      # qui: serve solo al listino della pagina
+    col = ["giornata", "id", "presa", "quota"]
+    f = quote_vere.cartella(stagione) / "theoddsapi.csv"
+    if not f.exists():
+        return pd.DataFrame(columns=col)
+    r = pd.read_csv(f, dtype={"evento": str}, low_memory=False)
+    r = r[r["id"].notna() & r["quota"].notna()]
+    if "fuori_squadra" in r:                     # abbinati a un giocatore di un'altra squadra: dubbi
+        r = r[~r["fuori_squadra"].fillna(False).astype(bool)]
+    if "giornata" not in r:
+        r["giornata"] = np.nan
+    manca = r["giornata"].isna()
+    if manca.any():
+        cal = quote_vere.calendario(stagione)
+        coppie = r.loc[manca, ["casa", "trasferta"]].drop_duplicates().itertuples(index=False)
+        g = {(a, b): quote_vere.giornata_evento({"home_team": a, "away_team": b}, cal) for a, b in coppie}
+        r.loc[manca, "giornata"] = [g[(a, b)] for a, b in zip(r.loc[manca, "casa"], r.loc[manca, "trasferta"])]
+    r = r[r["giornata"].notna()]
+    return r.assign(giornata=r["giornata"].astype(int), id=r["id"].astype(int))[col].reset_index(drop=True)
+
+
+def _ultime_vere(vere: pd.DataFrame) -> pd.DataFrame:
+    """Per giornata e giocatore la foto più recente, mediana fra i bookmaker: giornata, id, quota_vera."""
+    if not len(vere):
+        return pd.DataFrame(columns=["giornata", "id", "quota_vera"])
+    t = pd.to_datetime(vere["presa"], utc=True, format="mixed")
+    v = vere[t == t.groupby([vere["giornata"], vere["id"]]).transform("max")]
+    return v.groupby(["giornata", "id"], as_index=False)["quota"].median().rename(columns={"quota": "quota_vera"})
+
+
+def _listini(stagione: str) -> dict:
+    out = {}
+    for f in sorted(cartella(stagione).glob("listino_g*.json")):
+        lis = ottimo.leggi_listino(f)
+        out[int(lis["giornata"])] = lis
+    return out
+
+
+def listino_pagina(stagione: str) -> dict:
+    """Il listino della giornata da giocare (decisa e non regolata) per live.html: i titolari con
+    la quota minima alle quote vere e, dove c'è, l'ultima quota vera vista (The Odds API).
+    Il margine dei bookmaker veri si stima su tutti i listini con le quote vere raccolte."""
+    gior = _leggi(stagione, "giornate", COL_GIORNATE)
+    aperte = gior[gior["regolata"].fillna(0).astype(int) == 0]
+    listini = _listini(stagione)
+    t = int(aperte["giornata"].max()) if len(aperte) else None
+    if t is None or t not in listini:
+        return {"giornata": t, "giocatori": []}
+    try:
+        vere = _ultime_vere(quote_vere_giornate(stagione))
+    except Exception as e:                       # la pagina si scrive lo stesso, con il margine iniziale
+        log_.warning(f"[paper] quote vere per il listino non disponibili: {e}")
+        vere = _ultime_vere(pd.DataFrame(columns=["giornata", "id", "presa", "quota"]))
+    sim = pd.concat([pd.DataFrame(l["giocatori"])[["id", "quota_simulata"]].assign(giornata=g)
+                     for g, l in listini.items() if l["giocatori"]], ignore_index=True)
+    coppie = sim.merge(vere, on=["giornata", "id"])
+    fonte = (f"{len(coppie)} titolari delle giornate {', '.join(str(g) for g in sorted(coppie['giornata'].unique()))}"
+             if len(coppie) else "")
+    lis = ottimo.con_quote_minime(listini[t], ottimo.demargine(coppie, fonte))
+    qv = vere[vere["giornata"] == t].set_index("id")["quota_vera"]
+    for g in lis["giocatori"]:
+        g["quota_vera"] = float(qv[g["id"]]) if g["id"] in qv.index else None
+    return lis
+
+
 def _stimati(stagione: str) -> dict:
     """Listone e priori della stagione: non cambiano, si calcolano una volta e si salvano."""
     f = cartella(stagione) / "modello.json"
@@ -580,11 +658,19 @@ def pagina(stagione: str, stato: str = "", ora: pd.Timestamp | None = None) -> P
         "qualita": _record(qualita(stagione)),
         "modello": modello(stagione),
     }
+    # "2027-01-02 14:00:00+00:00" dal CSV: con la T in mezzo lo legge anche Safari
+    for r in out["puntate"] + out["candidati"]:
+        if isinstance(r.get("calcio_inizio"), str):
+            r["calcio_inizio"] = r["calcio_inizio"].replace(" ", "T", 1)
     _scrivi_file(d / "dati.json", json.dumps(out, ensure_ascii=False))
     try:
         _scrivi_file(d / "giocatori.json", json.dumps(giocatori(stagione), ensure_ascii=False))
     except Exception as e:                  # la pagina si scrive lo stesso
         log_.warning(f"[paper] listone per le schedine vere non disponibile: {e}")
+    try:
+        _scrivi_file(d / "listino.json", json.dumps(listino_pagina(stagione), ensure_ascii=False))
+    except Exception as e:
+        log_.warning(f"[paper] listino per le quote vere non disponibile: {e}")
     for f in SITO.rglob("*"):              # anche katex/ con i suoi font
         if f.is_file():
             dest = d / f.relative_to(SITO)

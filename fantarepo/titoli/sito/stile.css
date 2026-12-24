@@ -347,3 +347,36 @@ a { color: var(--s1); }
 .messaggio.ok { color: var(--up); }
 .elenco-sch { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; align-items: start; }
 @media (max-width: 480px) { .elenco-sch { grid-template-columns: 1fr; } }
+
+/* le puntate ottime alle tue quote */
+.listino-nota { margin-bottom: 10px; }
+.listino td { vertical-align: middle; }
+.listino .sotto-l { display: block; font-size: 12px; color: var(--ink-2); font-weight: 400; }
+.listino tr.spenta td { opacity: 0.55; }
+.listino .c-quota { display: flex; gap: 8px; align-items: center; }
+.listino .c-quota input { font: inherit; font-size: 15px; width: 84px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 8px; padding: 5px 8px; font-variant-numeric: tabular-nums; }
+.listino .c-quota input:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; border-color: var(--s1); }
+.q-stato { font-size: 12px; color: var(--ink-2); min-width: 96px; }
+.listino-piede { margin-top: 12px; }
+.esito-ottimo { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.esito-ottimo .gioca-corpo { margin-top: 4px; }
+/* sul telefono una riga per giocatore: nome e partita, i numeri sotto, la quota a destra */
+@media (max-width: 640px) {
+  .listino thead { display: none; }
+  .listino, .listino tbody { display: block; }
+  .listino tr { display: grid; grid-template-columns: auto auto 1fr 104px; grid-template-areas:
+    "nome nome nome quota" "partita partita partita quota" "segna minima usa quota";
+    gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--grid); align-items: center; }
+  .listino td { border: none; padding: 0; white-space: normal; text-align: left; font-size: 13px; }
+  .listino td:nth-child(1) { grid-area: nome; font-size: 14px; }
+  .listino td:nth-child(2) { grid-area: partita; color: var(--ink-2); }
+  .listino td:nth-child(3) { grid-area: segna; } .listino td:nth-child(4) { grid-area: minima; }
+  .listino td:nth-child(5) { grid-area: usa; } .listino td:nth-child(6) { grid-area: quota; }
+  .listino td[data-l]::before { content: attr(data-l); color: var(--ink-2); }
+  .listino td:nth-child(3) .sotto-l { display: none; }
+  .listino td .sotto-l { display: inline; margin-left: 6px; }
+  .listino .c-quota { flex-direction: column; align-items: stretch; gap: 2px; }
+  .listino .c-quota input { width: 78px; }
+  .q-stato { min-width: 0; text-align: center; }
+}
